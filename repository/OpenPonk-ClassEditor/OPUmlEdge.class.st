@@ -25,6 +25,19 @@ OPUmlEdge >> headMarker [
 	^ nil
 ]
 
+{ #category : 'private' }
+OPUmlEdge >> rebindRoassalEndpoints [
+
+	self roassalShape
+		from: RSBox new;
+		to: RSBox new.
+	self removeEndpointAnchors.
+	self roassalShape
+		from: self sourceRoassalShape;
+		to: self targetRoassalShape;
+		update
+]
+
 { #category : 'rendering' }
 OPUmlEdge >> renderBasicShape [
 
@@ -33,8 +46,8 @@ OPUmlEdge >> renderBasicShape [
 		  controlPointsController: OPRSDraggableCPController new;
 		  addInteraction: OPRSDraggableControlPoints;
 		  color: Color black;
-		  from: self source roassalShape;
-		  to: self target roassalShape;
+		  from: self sourceRoassalShape;
+		  to: self targetRoassalShape;
 		  markerStart: (self colorMarker: self tailMarker);
 		  markerEnd: (self colorMarker: self headMarker);
 		  yourself
@@ -43,17 +56,17 @@ OPUmlEdge >> renderBasicShape [
 { #category : 'Roassal2 - manipulation' }
 OPUmlEdge >> switchSourceAndTarget [
 
-	| originalSource originalFrom originalTo |
+	| originalSource originalSourceBalance |
 	originalSource := self source.
 	self source: self target.
 	self target: originalSource.
+	originalSourceBalance := self sourceAnchorBalance.
+	self sourceAnchorBalance: self targetAnchorBalance.
+	self targetAnchorBalance: originalSourceBalance.
 	self isRendered ifFalse: [ ^ self ].
-	originalFrom := self roassalShape from.
-	originalTo := self roassalShape to.
-	self roassalShape to: RSBox new. "otherwise old to == new from and old to gets removed"
-	self roassalShape from: originalTo.
-	self roassalShape to: originalFrom.
-	self roassalShape update
+	(self roassalShape propertyAt: OPRSDraggableControlPoints ifAbsent: [ nil ])
+		ifNotNil: [ :controlPointsInteraction | controlPointsInteraction updateDuring: [ self rebindRoassalEndpoints ] ]
+		ifNil: [ self rebindRoassalEndpoints ]
 ]
 
 { #category : 'Roassal2 - accessing' }

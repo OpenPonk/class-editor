@@ -181,14 +181,13 @@ OPUmlPropertyMagritteDescriptions >> descriptionName [
 
 { #category : 'descriptions' }
 OPUmlPropertyMagritteDescriptions >> descriptionType [
+
 	<magritteDescription>
 	^ MAStringDescription new
 		  beReadOnly;
 		  accessor: (MAPluggableAccessor
 				   read: [ :targetViewModel |
-					   (reader value: targetViewModel) type
-						   ifNil: [ '' ]
-						   ifNotNil: [ :type | type name ] ]
+					   (reader value: targetViewModel) type ifNil: [ '' ] ifNotNil: [ :type | type name ifNil: [ '' ] ] ]
 				   write: [ :targetViewModel :newValue |  ]);
 		  label: labelPrefix;
 		  priority: 1;

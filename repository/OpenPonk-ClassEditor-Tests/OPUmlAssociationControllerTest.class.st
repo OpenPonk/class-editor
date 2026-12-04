@@ -52,6 +52,135 @@ OPUmlAssociationControllerTest >> newModel [
 ]
 
 { #category : 'tests - diagram' }
+OPUmlAssociationControllerTest >> testCanBeTargetForAssociationFromNodeAndRejectsInvalidTargets [
+
+	| relatorClass relatorController incomingAssociation generalizationController edgeSourceAssociation childAssociation |
+	self showInDiagram.
+	relatorClass := OPUMLClass new name: 'Relator'.
+	diagramController model packagedElements add: relatorClass.
+	relatorController := diagramController showWithoutDependentInDiagramModel: relatorClass.
+
+	incomingAssociation := OPUmlAssociationController new.
+	self
+		deny: (controller canBeTargetFor: incomingAssociation)
+		description: 'Association must reject incoming association without source'.
+
+	incomingAssociation source: relatorController.
+	self
+		assert: (controller canBeTargetFor: incomingAssociation)
+		description: 'Association must accept incoming association whose source is a node'.
+	self
+		deny: (controller canBeSourceFor: incomingAssociation)
+		description: 'Association must not act as source for another association'.
+	self deny: (controller canBeTargetFor: controller) description: 'Association must reject itself as target'.
+
+	edgeSourceAssociation := OPUmlAssociationController new
+		                         source: controller;
+		                         yourself.
+	self deny: (controller canBeTargetFor: edgeSourceAssociation) description: 'Association must reject edge-to-edge attachment'.
+
+	generalizationController := OPUmlGeneralizationController new
+		                            source: relatorController;
+		                            yourself.
+	self
+		deny: (controller canBeTargetFor: generalizationController)
+		description: 'Association must reject non-association relationship controllers'.
+
+	childAssociation := OPUmlAssociationController new.
+	relatorController addAsSourceFor: childAssociation.
+	controller addAsTargetFor: childAssociation.
+	self
+		deny: (childAssociation canBeTargetFor: controller)
+		description: 'Association must reject cyclic attachment to an edge that depends on it'
+]
+
+{ #category : 'tests - diagram' }
+OPUmlAssociationControllerTest >> testCreateAssociationTargetingUnnamedAssociationHideDeleteAndUndoRedo [
+
+	| relatorClass relatorController derivationController derivationModel clickPoint hideCommand explorer |
+	model name: nil.
+	self showInDiagram.
+	(diagramController controllerForModel: sourceModel) roassalShape translateTo: -100 @ 0.
+	(diagramController controllerForModel: targetModel) roassalShape translateTo: 100 @ 0.
+
+	relatorClass := OPUMLClass new name: 'Relator'.
+	diagramController model packagedElements add: relatorClass.
+	relatorController := diagramController showWithoutDependentInDiagramModel: relatorClass.
+	relatorController roassalShape translateTo: 0 @ -120.
+
+	derivationController := OPUmlAssociationController new.
+	relatorController addAsSourceFor: derivationController.
+	clickPoint := controller roassalShape controlPoints first interpolateTo: controller roassalShape controlPoints last at: 0.25.
+	controller addAsTargetFor: derivationController onPosition: clickPoint.
+	derivationModel := derivationController model.
+
+	self assert: derivationModel memberEnds second type identicalTo: model.
+	self assert: derivationModel memberEnds second name equals: ''.
+	self assert: derivationController diagramElement target identicalTo: controller diagramElement.
+	self assert: derivationController diagramElement targetAnchorBalance closeTo: 0.25.
+	self
+		assert: derivationController diagramElement targetEndpointAnchor isNotNil
+		description: 'Edge targeting association must attach an endpoint anchor'.
+
+	OPUmlLayouter new
+		diagramController: diagramController;
+		defaultLayout.
+
+	hideCommand := OPHideDiagramElementCommand model: model diagramController: diagramController.
+	diagramController undoManager inTransaction: [ diagramController undoManager execute: hideCommand ].
+	self deny: (diagramController hasControllerForModel: model) description: 'Hiding host association must remove host controller'.
+	self
+		deny: (diagramController hasControllerForModel: derivationModel)
+		description: 'Hiding host association must cascade to attached association'.
+
+	diagramController undoManager undo.
+	self assert: (diagramController hasControllerForModel: model) description: 'Undo hide must restore host association'.
+	self
+		assert: (diagramController hasControllerForModel: derivationModel)
+		description: 'Undo hide must restore attached association'.
+
+	diagramController hideAllElements.
+	explorer := OPDiagramExplorer on: diagramController.
+	explorer showElements: { derivationModel }.
+	self
+		assert: (diagramController hasControllerForModel: model)
+		description: 'Showing attached association via explorer must show host association'.
+	self assert: (diagramController hasControllerForModel: derivationModel) description: 'Explorer must show attached association'.
+
+	diagramController undoManager inTransaction: [ diagramController removeModelElement: model ].
+	self denyCollection: diagramController model packagedElements includesAny: {
+			model.
+			derivationModel }.
+	self
+		deny: (diagramController hasControllerForModel: derivationModel)
+		description: 'Deleting host association must cascade-remove attached association'.
+
+	diagramController undoManager undo.
+	self assertCollection: diagramController model packagedElements includesAll: {
+			model.
+			derivationModel }.
+	self assert: (diagramController hasControllerForModel: model) description: 'Undo delete must restore host association'.
+	self
+		assert: (diagramController hasControllerForModel: derivationModel)
+		description: 'Undo delete must restore attached association'.
+
+	diagramController undoManager inTransaction: [ diagramController removeModelElement: sourceModel ].
+	self denyCollection: diagramController model packagedElements includesAny: {
+			sourceModel.
+			model.
+			derivationModel }.
+
+	diagramController undoManager undo.
+	self assertCollection: diagramController model packagedElements includesAll: {
+			sourceModel.
+			model.
+			derivationModel }.
+	self
+		assert: (diagramController hasControllerForModel: derivationModel)
+		description: 'Undo deleting host endpoint class must restore full chain'
+]
+
+{ #category : 'tests - diagram' }
 OPUmlAssociationControllerTest >> testEndsSwappedUpdatesSourceTargetAndShape [
 
 	| originalSource originalTarget originalSourceShape originalTargetShape |
@@ -227,6 +356,33 @@ OPUmlAssociationControllerTest >> testShowAllElementsIgnoresNonNavigableEnds [
 
 	"Assert that the ViewModel tree is intact and still contains the association ends"
 	self assertCollection: (diagramController viewModelRegistry viewModelFor: model) childrenModels hasSameElements: model memberEnds
+]
+
+{ #category : 'tests - diagram' }
+OPUmlAssociationControllerTest >> testStonDiagramSerializationVersionWithAndWithoutEdgeAnchoredAssociation [
+
+	| serializer plainVersion relatorClass relatorController derivationController edgeAnchoredVersion stonString roundtrippedDiagram roundtrippedDerivation |
+	self showInDiagram.
+	serializer := OPStonDiagramSerializer new.
+	plainVersion := serializer exportVersionForDiagrams: { diagramController diagramElement }.
+	self assert: plainVersion equals: 2.
+
+	relatorClass := OPUMLClass new name: 'Relator'.
+	diagramController model packagedElements add: relatorClass.
+	relatorController := diagramController showWithoutDependentInDiagramModel: relatorClass.
+	derivationController := OPUmlAssociationController new.
+	relatorController addAsSourceFor: derivationController.
+	controller addAsTargetFor: derivationController.
+	derivationController diagramElement targetAnchorBalance: 0.35.
+
+	edgeAnchoredVersion := serializer exportVersionForDiagrams: { diagramController diagramElement }.
+	self assert: edgeAnchoredVersion equals: 3.
+
+	stonString := String streamContents: [ :stream | serializer serializeDiagram: diagramController diagramElement to: stream ].
+	roundtrippedDiagram := serializer materializeDiagramOf: diagramController model from: stonString readStream.
+	roundtrippedDerivation := roundtrippedDiagram ownedElements detect: [ :each | each modelElement = derivationController model ].
+	self assert: roundtrippedDerivation target modelElement identicalTo: model.
+	self assert: roundtrippedDerivation targetAnchorBalance equals: 0.35
 ]
 
 { #category : 'tests' }

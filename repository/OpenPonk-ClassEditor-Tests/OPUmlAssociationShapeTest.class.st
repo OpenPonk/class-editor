@@ -274,6 +274,126 @@ OPUmlAssociationShapeTest >> testBothNavigable [
 ]
 
 { #category : 'tests' }
+OPUmlAssociationShapeTest >> testDerivationRendersDashedLineCenteredDotAndSwapsAnchors [
+
+	| relatorClass relatorShape materialSourceShape materialTargetShape materialShape derivationModel derivationShape stereotypeClass derivationStereotype controlPointsInteraction |
+	relatorClass := OPUMLClass new name: 'Relator'.
+	relatorShape := OPUmlClassShape new
+		                modelElement: relatorClass;
+		                yourself.
+	materialSourceShape := OPUmlClassShape new
+		                       modelElement: element;
+		                       yourself.
+	materialTargetShape := OPUmlClassShape new
+		                       modelElement: comment;
+		                       yourself.
+	relatorShape renderIn: canvas.
+	materialSourceShape renderIn: canvas.
+	materialTargetShape renderIn: canvas.
+	materialSourceShape roassalShape translateTo: -120 @ 0.
+	materialTargetShape roassalShape translateTo: 120 @ 0.
+	relatorShape roassalShape translateTo: 0 @ -120.
+
+	materialShape := OPUmlAssociationShape new
+		                 modelElement: model;
+		                 source: materialSourceShape;
+		                 target: materialTargetShape;
+		                 renderIn: canvas;
+		                 yourself.
+
+	derivationModel := OPUMLAssociation new.
+	OPUMLProperty new
+		owningAssociation: derivationModel;
+		name: 'relator';
+		type: relatorClass.
+	OPUMLProperty new
+		owningAssociation: derivationModel;
+		name: 'material';
+		type: model.
+
+	stereotypeClass := Object newAnonymousSubclass.
+	stereotypeClass addSlot: #umlClassName => InstanceVariableSlot.
+	stereotypeClass compile: 'umlClassName ^ umlClassName' classified: 'accessing'.
+	stereotypeClass compile: 'umlClassName: aSymbol umlClassName := aSymbol' classified: 'accessing'.
+	stereotypeClass compile: 'umlMetaClass ^ OPUMLStereotype new' classified: 'accessing'.
+	derivationStereotype := stereotypeClass new
+		                        umlClassName: #Derivation;
+		                        yourself.
+	derivationModel appliedStereotypes add: derivationStereotype.
+
+	derivationShape := OPUmlAssociationShape new
+		                   modelElement: derivationModel;
+		                   source: relatorShape;
+		                   target: materialShape;
+		                   targetAnchorBalance: 0.3;
+		                   renderIn: canvas;
+		                   yourself.
+
+	self
+		assert: derivationShape targetEndpointAnchor isNotNil
+		description: 'Derivation targeting an association must create target endpoint anchor'.
+	self assert: derivationShape roassalShape to identicalTo: derivationShape targetEndpointAnchor anchorShape.
+	self assert: derivationShape roassalShape border dashArray equals: #( 4 ).
+	self
+		assert: derivationShape roassalShape markerEnd isNotNil
+		description: 'Derivation must render a filled dot marker at the association end'.
+	self assert: derivationShape roassalShape markerEnd shape class equals: RSCircle.
+	self assert: derivationShape roassalShape markerEnd offset equals: 0.
+	self assert: derivationShape roassalShape markerEnd shape color equals: Color black.
+	self assert: derivationShape roassalShape markerStart identicalTo: nil.
+
+	controlPointsInteraction := derivationShape roassalShape propertyAt: OPRSDraggableControlPoints.
+	controlPointsInteraction showHandles.
+	derivationModel memberEnds: {
+			derivationModel memberEnds second.
+			derivationModel memberEnds first }.
+	derivationShape switchSourceAndTarget.
+	derivationShape updateRenderFromModel.
+
+	self assert: derivationShape source identicalTo: materialShape.
+	self assert: derivationShape target identicalTo: relatorShape.
+	self assert: derivationShape sourceAnchorBalance equals: 0.3.
+	self assert: derivationShape targetAnchorBalance identicalTo: nil.
+	self
+		assert: derivationShape sourceEndpointAnchor isNotNil
+		description: 'Swapped derivation must attach source endpoint anchor to host edge'.
+	self assert: derivationShape targetEndpointAnchor identicalTo: nil.
+	self assert: derivationShape roassalShape from identicalTo: derivationShape sourceEndpointAnchor anchorShape.
+	self assert: derivationShape roassalShape to identicalTo: relatorShape roassalShape.
+	self assert: derivationShape roassalShape isInACanvas description: 'Swapping endpoints must keep derivation line on canvas'.
+	self assert: (OPRSEdgeEndpointAnchor attachedAnchorsOn: materialShape roassalShape) size equals: 1.
+	self
+		assert: derivationShape roassalShape markerStart isNotNil
+		description: 'Swapped derivation must move dot marker to start end'.
+	self assert: derivationShape roassalShape markerStart shape class equals: RSCircle.
+	self assert: derivationShape roassalShape markerStart offset equals: 0.
+	self assert: derivationShape roassalShape markerEnd identicalTo: nil.
+
+	controlPointsInteraction removeHandles.
+	derivationShape roassalShape removePropertyAt: OPRSDraggableControlPoints.
+	derivationModel memberEnds: {
+			derivationModel memberEnds second.
+			derivationModel memberEnds first }.
+	derivationShape switchSourceAndTarget.
+	derivationShape updateRenderFromModel.
+	self assert: derivationShape source identicalTo: relatorShape.
+	self assert: derivationShape target identicalTo: materialShape.
+	self assert: derivationShape targetAnchorBalance equals: 0.3.
+	self
+		assert: derivationShape targetEndpointAnchor isNotNil
+		description: 'Re-swapped derivation without control points interaction must restore target endpoint anchor'.
+	self assert: derivationShape roassalShape markerEnd isNotNil description: 'Re-swapped derivation must restore dot marker at end'.
+	self assert: derivationShape roassalShape markerStart identicalTo: nil.
+
+	derivationModel appliedStereotypes removeAll.
+	derivationShape updateRenderFromModel.
+	self assert: derivationShape roassalShape border style identicalTo: nil.
+	self assert: derivationShape roassalShape border dashArray identicalTo: nil.
+	self assert: derivationShape roassalShape markerStart identicalTo: nil.
+	self assert: derivationShape roassalShape markerEnd identicalTo: nil
+]
+
+{ #category : 'tests' }
 OPUmlAssociationShapeTest >> testDiamondPriorityPreservedOverClassOwnedNavigableArrowWithDot [
 
 	owningElement

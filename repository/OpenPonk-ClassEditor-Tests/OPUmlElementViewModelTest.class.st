@@ -109,9 +109,12 @@ OPUmlElementViewModelTest >> testDescriptionStereotypeContentWithoutAndWithAppli
 { #category : 'tests' }
 OPUmlElementViewModelTest >> testFindOwningPackageAndFindParentViewModelViaOwner [
 
-	| testProject rootPackage nestedPackage umlClass umlEnum literal attribute operation association assocEnd packageImport testRegistry rootViewModel detachedViewModel visited |
+	| testProject rootPackage otherRootPackage otherClass nestedPackage umlClass umlEnum literal attribute operation association assocEnd packageImport testRegistry rootViewModel emptyViewModel visited |
 	testProject := OPProject named: 'OwnerHierarchyProject'.
 	rootPackage := OPUMLPackage new name: 'Root'.
+	otherRootPackage := OPUMLPackage new name: 'OtherRoot'.
+	otherClass := OPUMLClass new name: 'Unrelated'.
+	otherRootPackage packagedElements add: otherClass.
 	nestedPackage := OPUMLPackage new name: 'Nested'.
 	umlClass := OPUMLClass new name: 'Order'.
 	umlEnum := OPUMLEnumeration new name: 'Status'.
@@ -142,7 +145,9 @@ OPUmlElementViewModelTest >> testFindOwningPackageAndFindParentViewModelViaOwner
 		add: umlEnum;
 		add: association.
 	rootPackage packagedElements add: nestedPackage.
-	testProject addModel: rootPackage.
+	testProject
+		addModel: rootPackage;
+		addModel: otherRootPackage.
 	testRegistry := OPViewModelRegistry forProject: testProject.
 	rootViewModel := testRegistry viewModelFor: rootPackage.
 
@@ -164,9 +169,20 @@ OPUmlElementViewModelTest >> testFindOwningPackageAndFindParentViewModelViaOwner
 	self assert: (testRegistry viewModelFor: assocEnd) findParentViewModel model identicalTo: association.
 	self assert: (testRegistry viewModelFor: packageImport) findParentViewModel model identicalTo: rootPackage.
 
-	detachedViewModel := OPUmlClassViewModel new model: umlClass.
 	visited := OrderedCollection new.
-	detachedViewModel allOwnedElementsInProjectDo: [ :each | visited add: each ].
+	(testRegistry viewModelFor: umlClass) allOwnedElementsInModelDo: [ :each | visited add: each ].
+	self assertCollection: visited includesAll: {
+			rootPackage.
+			nestedPackage.
+			umlClass.
+			association }.
+	self denyCollection: visited includesAny: {
+			otherRootPackage.
+			otherClass }.
+
+	emptyViewModel := OPUmlClassViewModel new.
+	visited := OrderedCollection new.
+	emptyViewModel allOwnedElementsInModelDo: [ :each | visited add: each ].
 	self assertEmpty: visited
 ]
 

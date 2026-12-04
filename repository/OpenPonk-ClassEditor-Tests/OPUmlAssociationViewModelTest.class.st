@@ -52,6 +52,45 @@ OPUmlAssociationViewModelTest >> targetModelClass [
 ]
 
 { #category : 'tests' }
+OPUmlAssociationViewModelTest >> testAttachModelFromToWithUnnamedAssociationTarget [
+
+	| classA classB unnamedAssociation targetAssociationViewModel unnamedSourceClass unnamedSourceViewModel derivationAssociation derivationViewModel |
+	classA := OPUMLClass new name: 'ClassA'.
+	classB := OPUMLClass new name: 'ClassB'.
+	unnamedAssociation := OPUMLAssociation new.
+	unnamedAssociation memberEnds
+		add: (OPUMLProperty new
+				 owningAssociation: unnamedAssociation;
+				 name: 'classA';
+				 type: classA);
+		add: (OPUMLProperty new
+				 owningAssociation: unnamedAssociation;
+				 name: 'classB';
+				 type: classB).
+	unnamedSourceClass := OPUMLClass new.
+	rootModel packagedElements
+		add: classA;
+		add: classB;
+		add: unnamedAssociation;
+		add: unnamedSourceClass.
+	targetAssociationViewModel := registry viewModelFor: unnamedAssociation.
+	unnamedSourceViewModel := registry viewModelFor: unnamedSourceClass.
+
+	derivationAssociation := OPUMLAssociation new.
+	derivationViewModel := OPUmlAssociationViewModel new
+		                       model: derivationAssociation;
+		                       registry: registry;
+		                       yourself.
+	derivationViewModel attachModelFrom: unnamedSourceViewModel to: targetAssociationViewModel.
+
+	self assert: derivationAssociation memberEnds size equals: 2.
+	self assert: derivationAssociation memberEnds first type identicalTo: unnamedSourceClass.
+	self assert: derivationAssociation memberEnds first name equals: ''.
+	self assert: derivationAssociation memberEnds second type identicalTo: unnamedAssociation.
+	self assert: derivationAssociation memberEnds second name equals: ''
+]
+
+{ #category : 'tests' }
 OPUmlAssociationViewModelTest >> testCanSwitchSourceAndTargetAndDescriptionActionWhenIncomplete [
 
 	| incompleteAssociation incompleteViewModel |
@@ -80,6 +119,28 @@ OPUmlAssociationViewModelTest >> testCreationPriorityIsHigherThanClassifierPrior
 		assert: classifierViewModel creationPriority < associationViewModel creationPriority
 		description:
 		'Classifier creation priority must be strictly lower than association priority to ensure nodes render before edges during Redo'
+]
+
+{ #category : 'tests' }
+OPUmlAssociationViewModelTest >> testDependentElementsIncludesAssociationsReferencingSelf [
+
+	| relatorClass derivationAssociation |
+	relatorClass := OPUMLClass new name: 'Relator'.
+	derivationAssociation := OPUMLAssociation new name: 'derivation'.
+	OPUMLProperty new
+		owningAssociation: derivationAssociation;
+		name: 'relator';
+		type: relatorClass.
+	OPUMLProperty new
+		owningAssociation: derivationAssociation;
+		name: 'material';
+		type: model.
+	rootModel packagedElements
+		add: relatorClass;
+		add: derivationAssociation.
+
+	self assertCollection: viewModel dependentElements includesAll: { derivationAssociation }.
+	self denyCollection: viewModel dependentElements includesAny: { model }
 ]
 
 { #category : 'tests' }
@@ -260,6 +321,40 @@ OPUmlAssociationViewModelTest >> testWriteNavigabilityPreservesMemberEndsOrderAn
 	self assert: firstEnd owner identicalTo: model.
 	self assertCollection: model ownedEnds includesAll: { firstEnd }.
 	self denyCollection: targetModel ownedAttributes includesAny: { firstEnd }
+]
+
+{ #category : 'tests' }
+OPUmlAssociationViewModelTest >> testWriteNavigabilityWithNonClassOppositeTypeUsesNavigableOwnedEnds [
+
+	| relatorClass derivationAssociation relatorEnd materialEnd derivationViewModel |
+	relatorClass := OPUMLClass new name: 'Relator'.
+	derivationAssociation := OPUMLAssociation new name: 'derivation'.
+	relatorEnd := OPUMLProperty new
+		              owningAssociation: derivationAssociation;
+		              name: 'relator';
+		              type: relatorClass.
+	materialEnd := OPUMLProperty new
+		               owningAssociation: derivationAssociation;
+		               name: 'material';
+		               type: model.
+	rootModel packagedElements
+		add: relatorClass;
+		add: derivationAssociation.
+	derivationViewModel := registry viewModelFor: derivationAssociation.
+
+	derivationViewModel writeNavigability: true to: relatorEnd.
+	self
+		assert: relatorEnd isNavigable
+		description: 'End whose opposite is an Association must become navigable via navigableOwnedEnds'.
+	self assert: relatorEnd owningClass identicalTo: nil.
+	self assert: relatorEnd owningAssociation identicalTo: derivationAssociation.
+	self assertCollection: derivationAssociation navigableOwnedEnds includesAll: { relatorEnd }.
+
+	derivationViewModel writeNavigability: false to: relatorEnd.
+	self deny: relatorEnd isNavigable description: 'Disabling navigability must remove end from navigableOwnedEnds'.
+	self assert: relatorEnd owningClass identicalTo: nil.
+	self assert: relatorEnd owningAssociation identicalTo: derivationAssociation.
+	self denyCollection: derivationAssociation navigableOwnedEnds includesAny: { relatorEnd }
 ]
 
 { #category : 'constants' }

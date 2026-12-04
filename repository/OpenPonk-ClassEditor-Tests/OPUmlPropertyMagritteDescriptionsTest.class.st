@@ -133,6 +133,17 @@ OPUmlPropertyMagritteDescriptionsTest >> testDescriptionType [
 ]
 
 { #category : 'tests' }
+OPUmlPropertyMagritteDescriptionsTest >> testDescriptionTypeWithUnnamedAssociation [
+
+	| unnamedAssociation accessor |
+	unnamedAssociation := OPUMLAssociation new.
+	secondEnd type: unnamedAssociation.
+	accessor := descriptions descriptionType accessor.
+
+	self assert: (accessor read: viewModel) equals: ''
+]
+
+{ #category : 'tests' }
 OPUmlPropertyMagritteDescriptionsTest >> testWriteMultiplicityAndDefaultValue [
 	| multDesc defDesc |
 	multDesc := descriptions descriptionMultiplicity.

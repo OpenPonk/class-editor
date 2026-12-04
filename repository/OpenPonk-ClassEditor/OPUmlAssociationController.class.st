@@ -20,6 +20,17 @@ OPUmlAssociationController class >> viewModelClass [
 	^ OPUmlAssociationViewModel
 ]
 
+{ #category : 'connecting' }
+OPUmlAssociationController >> canBeTargetFor: aController [
+
+	^ (aController isKindOf: self class) and: [
+			  aController ~= self and: [
+					  aController source isNotNil and: [
+							  aController source diagramElement isEdge not and: [
+								  aController diagramElement isEdge not or: [
+									  (aController diagramElement wouldCreateEdgeCycleWith: self diagramElement) not ] ] ] ] ]
+]
+
 { #category : 'actions' }
 OPUmlAssociationController >> endsSwapped [
 

@@ -26,14 +26,15 @@ OPUmlElementViewModel class >> modelClass [ ^ OPUMLElement
 ]
 
 { #category : 'enumerating' }
-OPUmlElementViewModel >> allOwnedElementsInProjectDo: aBlock [
-	"Evaluate aBlock for every UML model element in all UML root models of the project."
+OPUmlElementViewModel >> allOwnedElementsInModelDo: aBlock [
+	"Evaluate aBlock for every UML model element in this element's root UML model."
 
-	self registry ifNil: [ ^ self ].
-	self registry project models do: [ :rootModel |
-			(rootModel isKindOf: OPUMLMetaElement) ifTrue: [
-					aBlock value: rootModel.
-					rootModel allOwnedElements do: aBlock ] ]
+	| rootModel |
+	rootModel := self model.
+	(rootModel isKindOf: OPUMLMetaElement) ifFalse: [ ^ self ].
+	[ rootModel owner isNotNil ] whileTrue: [ rootModel := rootModel owner ].
+	aBlock value: rootModel.
+	rootModel allOwnedElements do: aBlock
 ]
 
 { #category : 'enumerating' }

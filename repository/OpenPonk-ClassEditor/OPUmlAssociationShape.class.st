@@ -33,10 +33,24 @@ OPUmlAssociationShape >> createOwnedElementsWithoutController [
 	self createEndLabels
 ]
 
+{ #category : 'accessing' }
+OPUmlAssociationShape >> derivationDotMarker [
+
+	^ OPRSMarkerBuilder circle
+		  offset: 0;
+		  yourself
+]
+
 { #category : 'Roassal2 - accessing' }
 OPUmlAssociationShape >> headMarker [
 
 	^ self modelElement ifNotNil: [ :model | self markerShapeFor: model memberEnds second ]
+]
+
+{ #category : 'testing' }
+OPUmlAssociationShape >> isDerivation [
+
+	^ self modelElement isNotNil and: [ self modelElement appliedStereotypes anySatisfy: [ :each | each umlClassName = #Derivation ] ]
 ]
 
 { #category : 'accessing' }
@@ -54,23 +68,18 @@ OPUmlAssociationShape >> markerShapeFor: aProperty [
 OPUmlAssociationShape >> ontoUmlDecoratorFor: aProperty [
 
 	| stereoNames markerLetters |
-	stereoNames := aProperty association appliedStereotypes collect:
-		               #umlClassName.
-	markerLetters := { 
+	stereoNames := aProperty association appliedStereotypes collect: #umlClassName.
+	((stereoNames includes: #Derivation) and: [ aProperty type isNotNil and: [ aProperty type oclIsKindOf: #Association ] ]) ifTrue: [
+		^ self derivationDotMarker ].
+	markerLetters := {
 		                 (#SubQuantityOf -> $Q).
 		                 (#SubCollectionOf -> $C).
 		                 (#MemberOf -> $M) } asDictionary.
-	aProperty opposite aggregation = OPUMLAggregationKind composite 
-		ifTrue: [ 
-			stereoNames do: [ :each | 
-				markerLetters
-					at: each
-					ifPresent: [ :letter | 
-					^ OPRSMarkerBuilder diamondWithLetter: letter ] ] ].
-	aProperty opposite aggregation = OPUMLAggregationKind shared ifTrue: [ 
-		stereoNames do: [ :each | 
-			markerLetters at: each ifPresent: [ :letter | 
-				^ (OPRSMarkerBuilder diamondWithLetter: letter) asEmptyMarker ] ] ].
+	aProperty opposite aggregation = OPUMLAggregationKind composite ifTrue: [
+		stereoNames do: [ :each | markerLetters at: each ifPresent: [ :letter | ^ OPRSMarkerBuilder diamondWithLetter: letter ] ] ].
+	aProperty opposite aggregation = OPUMLAggregationKind shared ifTrue: [
+			stereoNames do: [ :each |
+				markerLetters at: each ifPresent: [ :letter | ^ (OPRSMarkerBuilder diamondWithLetter: letter) asEmptyMarker ] ] ].
 	^ nil
 ]
 
@@ -99,4 +108,19 @@ OPUmlAssociationShape >> switchSourceAndTarget [
 OPUmlAssociationShape >> tailMarker [
 
 	^ self modelElement ifNotNil: [ :model | self markerShapeFor: model memberEnds first ]
+]
+
+{ #category : 'rendering' }
+OPUmlAssociationShape >> updateLineStyle [
+
+	self isDerivation
+		ifTrue: [ self roassalShape dashed ]
+		ifFalse: [ self roassalShape border style: nil ]
+]
+
+{ #category : 'rendering' }
+OPUmlAssociationShape >> updateRenderFromModel [
+
+	self updateLineStyle.
+	super updateRenderFromModel
 ]

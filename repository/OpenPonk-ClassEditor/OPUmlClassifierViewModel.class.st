@@ -36,7 +36,7 @@ OPUmlClassifierViewModel >> dependentElements [
 
 	| deps |
 	deps := super dependentElements asSet reject: [ :any | (any isKindOf: OPUMLProperty) and: [ any association isNotNil ] ].
-	self allOwnedElementsInProjectDo: [ :element |
+	self allOwnedElementsInModelDo: [ :element |
 			(element oclIsKindOf: #Association) ifTrue: [
 					(element memberEnds anySatisfy: [ :end | end type = self model or: [ end owningClass = self model ] ]) ifTrue: [
 						deps add: element ] ].

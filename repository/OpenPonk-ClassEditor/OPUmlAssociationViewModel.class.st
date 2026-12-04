@@ -15,21 +15,18 @@ Class {
 OPUmlAssociationViewModel class >> modelClass [ ^ OPUMLAssociation
 ]
 
-{ #category : 'initialization' }
+{ #category : 'construction' }
 OPUmlAssociationViewModel >> attachModelFrom: sourceViewModel to: targetViewModel [
+
 	self model memberEnds ifNotEmpty: [ ^ self ].
 	self model memberEnds add: (OPUMLProperty new
-		owningAssociation: self model;
-		name: (sourceViewModel model name uncapitalized
-			copyReplaceAll: String cr
-			with: String space);
-		type: sourceViewModel model).
+			 owningAssociation: self model;
+			 name: ((sourceViewModel model name ifNil: [ '' ]) uncapitalized copyReplaceAll: String cr with: String space);
+			 type: sourceViewModel model).
 	self model memberEnds add: (OPUMLProperty new
-		owningAssociation: self model;
-		name: (targetViewModel model name uncapitalized
-			copyReplaceAll: String cr
-			with: String space);
-		type: targetViewModel model)
+			 owningAssociation: self model;
+			 name: ((targetViewModel model name ifNil: [ '' ]) uncapitalized copyReplaceAll: String cr with: String space);
+			 type: targetViewModel model)
 ]
 
 { #category : 'testing' }
@@ -52,7 +49,14 @@ OPUmlAssociationViewModel >> creationPriority [
 
 { #category : 'accessing' }
 OPUmlAssociationViewModel >> dependentElements [
-	^ (self model memberEnds select: [ :each | each owningClass isNotNil ]) asArray
+
+	| dependents |
+	dependents := (self model memberEnds select: [ :each | each owningClass isNotNil ]) asSet.
+	self allOwnedElementsInModelDo: [ :element |
+			((element oclIsKindOf: #Association) and: [
+				 element ~= self model and: [ element memberEnds anySatisfy: [ :end | end type = self model ] ] ]) ifTrue: [
+				dependents add: element ] ].
+	^ dependents asArray
 ]
 
 { #category : 'accessing' }
@@ -231,9 +235,18 @@ OPUmlAssociationViewModel >> writeNavigability: isNavigable to: aProperty [
 
 	isNavigable
 		ifTrue: [
-				aProperty owningClass: aProperty opposite type.
-				aProperty owningAssociation: nil ]
+				| oppositeType |
+				oppositeType := aProperty opposite ifNotNil: [ :oppositeEnd | oppositeEnd type ].
+				(oppositeType isNotNil and: [ oppositeType oclIsKindOf: #Class ])
+					ifTrue: [
+							aProperty owningClass: oppositeType.
+							aProperty owningAssociation: nil ]
+					ifFalse: [
+							aProperty owningClass: nil.
+							aProperty owningAssociation: aProperty association.
+							aProperty association ifNotNil: [ :assoc | assoc navigableOwnedEnds add: aProperty ] ] ]
 		ifFalse: [
+				aProperty association ifNotNil: [ :assoc | assoc navigableOwnedEnds remove: aProperty ifAbsent: [ ] ].
 				aProperty owningClass: nil.
 				aProperty owningAssociation: aProperty association ].
 	self announcer announce: OPUmlNavigabilityChanged new
