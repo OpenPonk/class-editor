@@ -176,13 +176,11 @@ OPUmlAssociationViewModel >> restoreEndpointsWithSource: aSourceModel target: aT
 { #category : 'actions' }
 OPUmlAssociationViewModel >> switchSourceAndTarget [
 
-	| originalModels |
+	| reordered |
 	self canSwitchSourceAndTarget ifFalse: [ ^ self ].
-	originalModels := self model memberEnds asArray.
-	self model memberEnds removeAll.
-	self model memberEnds add: originalModels second.
-	self model memberEnds add: originalModels first.
-	3 to: originalModels size do: [ :index | self model memberEnds add: (originalModels at: index) ].
+	reordered := self model memberEnds asArray.
+	reordered swap: 1 with: 2.
+	self model memberEnds: reordered.
 
 	self announcer announce: OPAssociationEndsSwapped new.
 	self announcer announce: OPElementFormNeedsRebuild new.

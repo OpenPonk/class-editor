@@ -72,7 +72,7 @@ OPUmlEndLabelsRoassalShapeCommandTest >> setUp [
 	diagram renderIn: canvasPresenter canvas.
 	sourceClassController := diagramController showWithoutDependentInDiagramModel: rootPackage packagedElements first.
 	diagramController showWithoutDependentInDiagramModel: rootPackage packagedElements second.
-	associationController := diagramController showWithoutDependentInDiagramModel: rootPackage packagedElements third.
+	associationController := diagramController showWithoutDependentInDiagramModel: (rootPackage packagedElements at: 3).
 	undoManager clear
 ]
 

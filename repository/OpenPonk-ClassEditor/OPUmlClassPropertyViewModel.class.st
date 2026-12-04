@@ -42,19 +42,6 @@ OPUmlClassPropertyViewModel >> createModelIn: aClass [
 		  yourself
 ]
 
-{ #category : 'accessing' }
-OPUmlClassPropertyViewModel >> dependingOnElements [
-
-	| asSetOrEmpty |
-	asSetOrEmpty := [ :nullableElement |
-	                nullableElement
-		                ifNil: [ Set empty ]
-		                ifNotNil: [ :element | Set with: element ] ].
-
-	^ super dependingOnElements
-	  , (asSetOrEmpty value: self model owningAssociation)
-]
-
 { #category : 'forms' }
 OPUmlClassPropertyViewModel >> descriptionDefaultValue [
 
@@ -179,28 +166,19 @@ OPUmlClassPropertyViewModel >> descriptionType [
 
 { #category : 'accessing' }
 OPUmlClassPropertyViewModel >> establishedTypeNames [
+
 	| names rootModel |
 	names := Set new.
 	names addAll: OPUMLXMISpecsStorage primitivesMap keys.
 	names addAll: OPUmlCommonTypesFactory typeNames.
 	self modelRootViewModel ifNotNil: [ :rootViewModel |
-		rootModel := rootViewModel model.
-		rootModel ifNotNil: [
-			(rootModel respondsTo: #packagedElements) ifTrue: [
-				rootModel packagedElements do: [ :each |
-					(each oclIsKindOf: #Class) ifTrue: [ names add: each name ].
-					(each oclIsKindOf: #Enumeration) ifTrue: [ names add: each name ] ] ] ] ].
+			rootModel := rootViewModel model.
+			((rootModel isKindOf: OPUMLMetaElement) and: [ rootModel oclIsKindOf: #Package ]) ifTrue: [
+					names addAll:
+						(rootModel ownedTypes
+							 select: [ :each | (each oclIsKindOf: #Class) or: [ each oclIsKindOf: #Enumeration ] ]
+							 thenCollect: #name) ] ].
 	^ names
-]
-
-{ #category : 'accessing' }
-OPUmlClassPropertyViewModel >> findParentViewModel [
-	self registry ifNil: [ ^ nil ].
-	self model ifNil: [ ^ nil ].
-	self model owningClass ifNotNil: [ :m | ^ self registry viewModelFor: m ].
-	self model owningAssociation ifNotNil: [ :m | ^ self registry viewModelFor: m ].
-	self model datatype ifNotNil: [ :m | ^ self registry viewModelFor: m ].
-	^ super findParentViewModel
 ]
 
 { #category : 'accessing' }
@@ -222,19 +200,18 @@ OPUmlClassPropertyViewModel >> placeholderName [
 			  words allButFirstDo: [ :eachWord | s << eachWord capitalized ] ]
 ]
 
-{ #category : 'construction' }
+{ #category : 'registering' }
 OPUmlClassPropertyViewModel >> registerModelIn: aParentModel [
-	(aParentModel respondsTo: #ownedAttributes)
-		ifTrue: [
-			aParentModel ownedAttributes add: self model.
-			savedAssociation ifNotNil: [ :assoc | self model association: assoc ].
-			^ self ].
-	(aParentModel respondsTo: #ownedEnds)
-		ifTrue: [
-			self model owningAssociation: aParentModel.
-			(aParentModel memberEnds includes: self model)
-				ifFalse: [ aParentModel memberEnds add: self model ].
-			^ self ].
+
+	(aParentModel isKindOf: OPUMLMetaElement) ifTrue: [
+			(#( StructuredClassifier DataType Interface Artifact Signal ) anySatisfy: [ :metaClass | aParentModel oclIsKindOf: metaClass ])
+				ifTrue: [
+						aParentModel ownedAttributes add: self model.
+						savedAssociation ifNotNil: [ :association | self model association: association ].
+						^ self ].
+			(aParentModel oclIsKindOf: #Association) ifTrue: [
+					self model owningAssociation: aParentModel.
+					^ self ] ].
 	AssertionFailure signal: 'Unsupported parent model: ' , aParentModel printString
 ]
 
@@ -268,29 +245,24 @@ OPUmlClassPropertyViewModel >> typeCompletion [
 
 { #category : 'accessing' }
 OPUmlClassPropertyViewModel >> typeNamed: aName [
+
 	| rootModel commonTypesPackage newDataType |
-	OPUMLXMISpecsStorage primitivesMap
-		at: aName
-		ifPresent: [ :primitiveType | ^ primitiveType ].
-	self modelRootViewModel allTypeElements
-		detect: [ :each | each name = aName ]
-		ifFound: [ :foundType | ^ foundType ].
+	OPUMLXMISpecsStorage primitivesMap at: aName ifPresent: [ :primitiveType | ^ primitiveType ].
+	self modelRootViewModel allTypeElements detect: [ :each | each name = aName ] ifFound: [ :foundType | ^ foundType ].
 	rootModel := self modelRootViewModel ifNotNil: [ :viewModel | viewModel model ].
-	(rootModel isNotNil and: [ rootModel respondsTo: #packagedElements ]) ifTrue: [
-		commonTypesPackage := rootModel packagedElements
-			detect: [ :each | (each oclIsKindOf: #Package) and: [ each name = OPUmlCommonTypesFactory commonTypesPackageName ] ]
-			ifNone: [
-				| createdPackage |
-				createdPackage := OPUmlCommonTypesFactory new commonTypesPackage.
-				rootModel packagedElements add: createdPackage.
-				createdPackage ].
-		commonTypesPackage packagedElements
-			detect: [ :each | each name = aName ]
-			ifFound: [ :existingType | ^ existingType ].
-		newDataType := OPUMLDataType new.
-		newDataType name: aName.
-		commonTypesPackage packagedElements add: newDataType.
-		^ newDataType ].
+	((rootModel isKindOf: OPUMLMetaElement) and: [ rootModel oclIsKindOf: #Package ]) ifTrue: [
+			commonTypesPackage := rootModel nestedPackages
+				                      detect: [ :each | each name = OPUmlCommonTypesFactory commonTypesPackageName ]
+				                      ifNone: [
+						                      | createdPackage |
+						                      createdPackage := OPUmlCommonTypesFactory new commonTypesPackage.
+						                      rootModel packagedElements add: createdPackage.
+						                      createdPackage ].
+			commonTypesPackage ownedTypes detect: [ :each | each name = aName ] ifFound: [ :existingType | ^ existingType ].
+			newDataType := OPUMLDataType new.
+			newDataType name: aName.
+			commonTypesPackage packagedElements add: newDataType.
+			^ newDataType ].
 	newDataType := OPUMLDataType new.
 	newDataType name: aName.
 	^ newDataType

@@ -32,13 +32,6 @@ OPUmlOperationViewModel >> descriptionIsAbstract [
 ]
 
 { #category : 'accessing' }
-OPUmlOperationViewModel >> findParentViewModel [
-    self model owningClass ifNotNil: [ :m | ^ self registry viewModelFor: m ].
-    self model datatype ifNotNil: [ :m | ^ self registry viewModelFor: m ].
-    ^ super findParentViewModel
-]
-
-{ #category : 'accessing' }
 OPUmlOperationViewModel >> icon [ ^ OPUmlIcons operationIcon
 ]
 

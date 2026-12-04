@@ -71,13 +71,23 @@ OPCommonTypesReadOnlyTest >> testCommonTypesHasNoSupportInDiagramController [
 { #category : 'tests' }
 OPCommonTypesReadOnlyTest >> testRemoveUnusedTypesIgnoresNilNonPackageAndPackageWithoutCommonTypes [
 
-	| plainPackage classElement |
+	| plainPackage classElement collected |
 	OPUmlCommonTypesFactory removeUnusedTypesFrom: nil.
 	OPUmlCommonTypesFactory removeUnusedTypesFrom: Object new.
+
+	collected := IdentitySet new.
+	OPUmlCommonTypesFactory collectAllElementsFrom: Object new into: collected.
+	self assertEmpty: collected.
 
 	plainPackage := OPUMLPackage new name: 'Plain'.
 	classElement := OPUMLClass new name: 'KeepMe'.
 	plainPackage packagedElements add: classElement.
+	OPUmlCommonTypesFactory collectAllElementsFrom: plainPackage into: collected.
+	OPUmlCommonTypesFactory collectAllElementsFrom: plainPackage into: collected.
+	self assertCollection: collected hasSameElements: {
+			plainPackage.
+			classElement }.
+
 	OPUmlCommonTypesFactory removeUnusedTypesFrom: plainPackage.
 	self assertCollection: plainPackage packagedElements hasSameElements: { classElement }
 ]

@@ -26,6 +26,17 @@ OPUmlElementViewModel class >> modelClass [ ^ OPUMLElement
 ]
 
 { #category : 'enumerating' }
+OPUmlElementViewModel >> allOwnedElementsInProjectDo: aBlock [
+	"Evaluate aBlock for every UML model element in all UML root models of the project."
+
+	self registry ifNil: [ ^ self ].
+	self registry project models do: [ :rootModel |
+			(rootModel isKindOf: OPUMLMetaElement) ifTrue: [
+					aBlock value: rootModel.
+					rootModel allOwnedElements do: aBlock ] ]
+]
+
+{ #category : 'enumerating' }
 OPUmlElementViewModel >> allTypeElements [
 
 	^ Set empty
@@ -197,30 +208,21 @@ OPUmlElementViewModel >> descriptionVisibility [
 { #category : 'accessing' }
 OPUmlElementViewModel >> findOwningPackageFor: aModel [
 
-	self registry project models
-		select: [ :eachModel261 | (eachModel261 respondsTo: #oclIsKindOf:) and: [ eachModel261 oclIsKindOf: #Package ] ]
-		thenDo: [ :rootPackage261 |
-			(self findPackageHierarchyFor: aModel in: { rootPackage261 })
-				ifNotEmpty: [ :path261 | ^ path261 last ] ].
+	| current |
+	(aModel isKindOf: OPUMLMetaElement) ifFalse: [ ^ nil ].
+	current := aModel owner.
+	[ current isNotNil ] whileTrue: [
+			(current oclIsKindOf: #Package) ifTrue: [ ^ current ].
+			current := current owner ].
 	^ nil
-]
-
-{ #category : 'private' }
-OPUmlElementViewModel >> findPackageHierarchyFor: aModel in: packagesList [
-    | packagedElements |
-    packagedElements := packagesList last packagedElements.
-    (packagedElements identityIncludes: aModel) ifTrue: [ ^ packagesList ].
-    packagedElements select: [ :each | each oclIsKindOf: #Package ] thenDo: [ :eachPkg |
-        (self findPackageHierarchyFor: aModel in: (packagesList copyWith: eachPkg))
-            ifNotEmpty: [ :foundList | ^ foundList ] ].
-    ^ #( )
 ]
 
 { #category : 'accessing' }
 OPUmlElementViewModel >> findParentViewModel [
 
-	(self findOwningPackageFor: self model) ifNotNil: [ :pkg |
-		^ self registry viewModelFor: pkg ].
+	self registry ifNil: [ ^ nil ].
+	self model ifNil: [ ^ nil ].
+	self model owner ifNotNil: [ :ownerModel | ^ self registry viewModelFor: ownerModel ].
 	^ self registry projectViewModel
 ]
 
@@ -297,19 +299,12 @@ OPUmlElementViewModel >> stereotypesIn: aProfile for: aModel [
 
 { #category : 'validation' }
 OPUmlElementViewModel >> validateProperty: aProperty [
+
 	aProperty ifNil: [ ^ self ].
 	(aProperty association isNotNil and: [
-		 (aProperty type respondsTo: #oclIsKindOf:) not or: [
-			 (aProperty type oclIsKindOf: #Classifier) not ] ]) ifTrue: [
-		self validationFailedAssociationPropertyWithoutClassifierType:
-			aProperty ].
-	aProperty owningAssociation
-		ifNil: [
-			aProperty owningClass ifNil: [
-				self validationFailedPropertyWithoutOwner: aProperty ] ]
-		ifNotNil: [
-			aProperty owningClass ifNotNil: [
-				self validationFailedPropertyWithTwoOwners: aProperty ] ]
+		 (aProperty type isKindOf: OPUMLMetaElement) not or: [ (aProperty type oclIsKindOf: #Classifier) not ] ]) ifTrue: [
+		self validationFailedAssociationPropertyWithoutClassifierType: aProperty ].
+	aProperty owner ifNil: [ self validationFailedPropertyWithoutOwner: aProperty ]
 ]
 
 { #category : 'validation' }
@@ -320,15 +315,6 @@ OPUmlElementViewModel >> validationFailedAssociationPropertyWithoutClassifierTyp
 				 << aProperty association asString ]).
 	aProperty opposite ifNotNil: [ :oppositeEnd |
 		oppositeEnd owningClass ifNotNil: [ :oppositeOwner | aProperty type: oppositeOwner ] ]
-]
-
-{ #category : 'validation' }
-OPUmlElementViewModel >> validationFailedPropertyWithTwoOwners: aProperty [
-	OPModelInvalid signal: (String streamContents: [ :s |
-			 s << 'Property "' << aProperty name asString << '" owned by '
-			 << aProperty owningClass asString << ' is also owned by '
-			 << aProperty owningAssociation asString ]).
-	aProperty owningAssociation: nil
 ]
 
 { #category : 'validation' }

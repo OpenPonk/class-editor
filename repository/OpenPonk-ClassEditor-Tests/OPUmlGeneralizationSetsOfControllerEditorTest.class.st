@@ -246,6 +246,22 @@ OPUmlGeneralizationSetsOfControllerEditorTest >> testDeleteUnsavedSetAndRelevant
 ]
 
 { #category : 'tests' }
+OPUmlGeneralizationSetsOfControllerEditorTest >> testPackageForSetResolvesOwnerDirectlyAndFallsBackToTargetPackage [
+
+	| nestedPackage nestedSet unsavedSet editor |
+	nestedPackage := OPUMLPackage new name: 'Nested'.
+	nestedSet := OPUMLGeneralizationSet new name: 'NestedSet'.
+	nestedPackage packagedElements add: nestedSet.
+	unsavedSet := OPUMLGeneralizationSet new name: 'UnsavedSet'.
+
+	editor := OPUmlGeneralizationSetsOfControllerEditor new.
+	editor viewModel: generalizationController viewModel.
+
+	self assert: (editor packageForSet: nestedSet) identicalTo: nestedPackage.
+	self assert: (editor packageForSet: unsavedSet) identicalTo: diagramController model
+]
+
+{ #category : 'tests' }
 OPUmlGeneralizationSetsOfControllerEditorTest >> testSaveExecutesInsideUndoManagerTransaction [
 
 	| generalizationViewModel editor activeUndoManager |

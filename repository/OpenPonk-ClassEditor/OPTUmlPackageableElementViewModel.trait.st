@@ -17,9 +17,9 @@ OPTUmlPackageableElementViewModel >> basicRemoveModel [
 
 { #category : 'private' }
 OPTUmlPackageableElementViewModel >> basicRemovePackagedModel [
-	"Automatically remove from owning package using the packageViewModel cache"
 
-	self parentPackageViewModel ifNotNil: [ :pkgVM |
-			pkgVM model ifNotNil: [ :pkgModel |
-				pkgModel packagedElements remove: self model ifAbsent: [ ] ] ]
+	| ownerModel |
+	ownerModel := self model owner.
+	(ownerModel isNotNil and: [ ownerModel oclIsKindOf: #Package ]) ifTrue: [
+		ownerModel packagedElements remove: self model ifAbsent: [ ] ]
 ]

@@ -149,10 +149,7 @@ OPUmlClassEditorPlugin >> mergeModels: aModelsCollection [
 				targetModel profileApplications add: (OPUMLProfileApplication new
 						 uuid: eachProfileApplication uuid;
 						 appliedProfile: eachProfileApplication appliedProfile) ].
-	otherModels do: [ :eachModel |
-			eachModel packagedElements copy do: [ :eachElement |
-					eachElement owner: targetModel.
-					targetModel packagedElements add: eachElement ] ].
+	otherModels do: [ :eachModel | targetModel packagedElements addAll: eachModel packagedElements copy ].
 	^ targetModel
 ]
 

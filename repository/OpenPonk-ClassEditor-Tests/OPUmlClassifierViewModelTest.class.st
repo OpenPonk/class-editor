@@ -106,18 +106,20 @@ OPUmlClassifierViewModelTest >> testDependentElementsIncludesAssociationsGeneral
 { #category : 'tests' }
 OPUmlClassifierViewModelTest >> testDependentElementsTraversesOwnedElements [
 
-	| testProject rootPackage targetClass nestedClass ownedGeneralization testRegistry targetViewModel |
+	| testProject rootPackage targetClass outerClass nestedClass ownedGeneralization testRegistry targetViewModel |
 	testProject := OPProject named: 'OwnedElementsDeps'.
 	rootPackage := OPUMLPackage new name: 'Root'.
 	targetClass := OPUMLClass new name: 'Target'.
+	outerClass := OPUMLClass new name: 'Outer'.
 	nestedClass := OPUMLClass new name: 'Nested'.
-	nestedClass owner: rootPackage.
+	outerClass nestedClassifiers add: nestedClass.
 	ownedGeneralization := OPUMLGeneralization new
 		                       general: targetClass;
 		                       specific: nestedClass;
 		                       yourself.
-	ownedGeneralization owner: nestedClass.
-	rootPackage packagedElements add: targetClass.
+	rootPackage packagedElements
+		add: targetClass;
+		add: outerClass.
 	testProject addModel: rootPackage.
 	testRegistry := OPViewModelRegistry forProject: testProject.
 
@@ -185,7 +187,6 @@ OPUmlClassifierViewModelTest >> testValidateChecksOwnedAttributes [
 		                   owningClass: umlClass;
 		                   association: association;
 		                   yourself.
-	umlClass attributes add: invalidProperty.
 	classViewModel := OPUmlClassViewModel new model: umlClass.
 	warnings := OrderedCollection new.
 

@@ -11,24 +11,11 @@ Class {
 
 { #category : 'traversal' }
 OPUmlCommonTypesFactory class >> collectAllElementsFrom: anElement into: anIdentitySet [
-	| children |
+
+	(anElement isKindOf: OPUMLMetaElement) ifFalse: [ ^ self ].
 	(anIdentitySet includes: anElement) ifTrue: [ ^ self ].
 	anIdentitySet add: anElement.
-	children := IdentitySet new.
-	(anElement respondsTo: #ownedElements) ifTrue: [
-		anElement ownedElements ifNotNil: [ :col | children addAll: col ] ].
-	(anElement respondsTo: #packagedElements) ifTrue: [
-		anElement packagedElements ifNotNil: [ :col | children addAll: col ] ].
-	(anElement respondsTo: #ownedAttributes) ifTrue: [
-		anElement ownedAttributes ifNotNil: [ :col | children addAll: col ] ].
-	(anElement respondsTo: #memberEnds) ifTrue: [
-		anElement memberEnds ifNotNil: [ :col | children addAll: col ] ].
-	(anElement respondsTo: #ownedParameters) ifTrue: [
-		anElement ownedParameters ifNotNil: [ :col | children addAll: col ] ].
-	(anElement respondsTo: #ownedOperations) ifTrue: [
-		anElement ownedOperations ifNotNil: [ :col | children addAll: col ] ].
-	children do: [ :eachChild |
-		self collectAllElementsFrom: eachChild into: anIdentitySet ]
+	anIdentitySet addAll: anElement allOwnedElements
 ]
 
 { #category : 'accessing' }
@@ -39,20 +26,18 @@ OPUmlCommonTypesFactory class >> commonTypesPackageName [
 { #category : 'cleaning' }
 OPUmlCommonTypesFactory class >> removeUnusedTypesFrom: aRootModel [
 
-	| commonPkg allElements allTypedElements usedTypes canonicalNames typesToRemove |
-	(aRootModel isNil or: [ (aRootModel respondsTo: #packagedElements) not ]) ifTrue: [ ^ self ].
-	commonPkg := aRootModel packagedElements
-		             detect: [ :each | (each oclIsKindOf: #Package) and: [ each name = self commonTypesPackageName ] ]
-		             ifNone: [ ^ self ].
+	| commonPkg allElements usedTypes canonicalNames typesToRemove |
+	((aRootModel isKindOf: OPUMLMetaElement) and: [ aRootModel oclIsKindOf: #Package ]) ifFalse: [ ^ self ].
+	commonPkg := aRootModel nestedPackages detect: [ :each | each name = self commonTypesPackageName ] ifNone: [ ^ self ].
 
 	allElements := IdentitySet new.
 	self collectAllElementsFrom: aRootModel into: allElements.
 
-	allTypedElements := allElements select: [ :each | each oclIsKindOf: #TypedElement ].
-	usedTypes := (allTypedElements collect: #type thenSelect: #isNotNil) asIdentitySet.
+	usedTypes := ((allElements select: [ :each | each oclIsKindOf: #TypedElement ]) collect: #type thenSelect: #isNotNil)
+		             asIdentitySet.
 
 	canonicalNames := self typeNames asSet.
-	typesToRemove := commonPkg packagedElements select: [ :each |
+	typesToRemove := commonPkg ownedTypes select: [ :each |
 		                 (each oclIsKindOf: #DataType) and: [
 			                 (canonicalNames includes: each name) not and: [ (usedTypes includes: each) not ] ] ].
 

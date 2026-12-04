@@ -143,6 +143,26 @@ OPUmlAssociationViewModelTest >> testModelTargetReturnsNilWhenFewerThanTwoEnds [
 ]
 
 { #category : 'tests' }
+OPUmlAssociationViewModelTest >> testSwitchSourceAndTargetPreservesOwnedEndsAndOwningAssociation [
+
+	| firstEnd secondEnd |
+	firstEnd := model memberEnds first.
+	secondEnd := model memberEnds second.
+	self assert: firstEnd owningAssociation identicalTo: model.
+	self assert: secondEnd owningAssociation identicalTo: model.
+
+	viewModel switchSourceAndTarget.
+
+	self assert: model memberEnds first identicalTo: secondEnd.
+	self assert: model memberEnds second identicalTo: firstEnd.
+	self assert: firstEnd owningAssociation identicalTo: model.
+	self assert: secondEnd owningAssociation identicalTo: model.
+	self assertCollection: model ownedEnds hasSameElements: {
+			firstEnd.
+			secondEnd }
+]
+
+{ #category : 'tests' }
 OPUmlAssociationViewModelTest >> testSwitchSourceAndTargetSwapsEndsAndAnnouncesEvents [
 
 	| firstEnd secondEnd thirdEnd swappedCount rebuildCount actionDescription |
@@ -170,18 +190,12 @@ OPUmlAssociationViewModelTest >> testSwitchSourceAndTargetSwapsEndsAndAnnouncesE
 { #category : 'tests' }
 OPUmlAssociationViewModelTest >> testValidateAndValidateMemberEndCount [
 
-	| invalidAssociation invalidViewModel extraAttribute warnings |
+	| invalidAssociation invalidViewModel warnings |
 	invalidAssociation := OPUMLAssociation new name: 'InvalidAssoc'.
-	invalidAssociation memberEnds add: (OPUMLProperty new
-			 name: 'onlyEnd';
-			 type: sourceModel;
-			 owningAssociation: invalidAssociation;
-			 association: invalidAssociation;
-			 yourself).
-	extraAttribute := OPUMLProperty new
-		                  name: 'unownedAttr';
-		                  yourself.
-	invalidAssociation ownedEnds add: extraAttribute.
+	OPUMLProperty new
+		name: 'onlyEnd';
+		type: sourceModel;
+		owningAssociation: invalidAssociation.
 	invalidViewModel := OPUmlAssociationViewModel new model: invalidAssociation.
 	warnings := OrderedCollection new.
 
@@ -191,7 +205,7 @@ OPUmlAssociationViewModelTest >> testValidateAndValidateMemberEndCount [
 				warnings add: warning messageText.
 				warning resume ].
 
-	self denyEmpty: warnings.
+	self assert: warnings size equals: 1.
 	self
 		assert: (warnings anySatisfy: [ :text | text includesSubstring: 'memberEnds instead of 2' ])
 		description: 'Validation must report invalid memberEnd count'
@@ -218,6 +232,34 @@ OPUmlAssociationViewModelTest >> testWriteMultiplicityFromTo [
 	viewModel writeMultiplicityFrom: '1..*' to: property.
 	self assert: property lowerValue value equals: 1.
 	self assert: property upperValue value equals: '*'
+]
+
+{ #category : 'tests' }
+OPUmlAssociationViewModelTest >> testWriteNavigabilityPreservesMemberEndsOrderAndOwnership [
+
+	| firstEnd secondEnd |
+	firstEnd := model memberEnds first.
+	secondEnd := model memberEnds second.
+
+	viewModel writeNavigability: true to: firstEnd.
+	self assert: model memberEnds first identicalTo: firstEnd.
+	self assert: model memberEnds second identicalTo: secondEnd.
+	self assert: firstEnd association identicalTo: model.
+	self assert: firstEnd owningClass identicalTo: targetModel.
+	self assert: firstEnd owningAssociation identicalTo: nil.
+	self assert: firstEnd owner identicalTo: targetModel.
+	self denyCollection: model ownedEnds includesAny: { firstEnd }.
+	self assertCollection: targetModel ownedAttributes includesAll: { firstEnd }.
+
+	viewModel writeNavigability: false to: firstEnd.
+	self assert: model memberEnds first identicalTo: firstEnd.
+	self assert: model memberEnds second identicalTo: secondEnd.
+	self assert: firstEnd association identicalTo: model.
+	self assert: firstEnd owningClass identicalTo: nil.
+	self assert: firstEnd owningAssociation identicalTo: model.
+	self assert: firstEnd owner identicalTo: model.
+	self assertCollection: model ownedEnds includesAll: { firstEnd }.
+	self denyCollection: targetModel ownedAttributes includesAny: { firstEnd }
 ]
 
 { #category : 'constants' }

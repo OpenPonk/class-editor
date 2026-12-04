@@ -173,6 +173,8 @@ OPUmlClassEditorPluginTest >> testMergeModelsPreservesFirstModelAsTargetAndMerge
 
 	self assert: merged identicalTo: firstPackage.
 	self assertCollection: (merged packagedElements collect: #name) hasSameElements: #( 'ClassA' 'ClassB' 'ClassC' ).
+	self assertEmpty: secondPackage packagedElements.
+	self assertEmpty: thirdPackage packagedElements.
 	self assert: classB owner identicalTo: firstPackage.
 	self assert: classC owner identicalTo: firstPackage.
 	self

@@ -116,13 +116,10 @@ OPUmlGeneralizationSetsEditor >> model [
 
 { #category : 'accessing' }
 OPUmlGeneralizationSetsEditor >> packageForSet: aGeneralizationSet [
-	self packageViewModel ifNotNil: [ :activePackageViewModel |
-		activePackageViewModel allPackages
-			detect: [ :eachPackage | eachPackage packagedElements includes: aGeneralizationSet ]
-			ifFound: [ :foundPackage | ^ foundPackage ] ].
-	self viewModel ifNotNil: [ :activeViewModel |
-		(activeViewModel findOwningPackageFor: aGeneralizationSet) ifNotNil: [ :foundPackage |
-			^ foundPackage ] ].
+
+	| ownerModel |
+	ownerModel := aGeneralizationSet owner.
+	(ownerModel isNotNil and: [ ownerModel oclIsKindOf: #Package ]) ifTrue: [ ^ ownerModel ].
 	^ self targetPackage
 ]
 

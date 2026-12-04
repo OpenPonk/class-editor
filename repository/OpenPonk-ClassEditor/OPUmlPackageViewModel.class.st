@@ -31,32 +31,28 @@ OPUmlPackageViewModel >> allPackages [
 
 { #category : 'enumerating' }
 OPUmlPackageViewModel >> allPackagesIn: aPackage [
+
 	| innerPackages |
-	innerPackages := aPackage packagedElements select: [ :each | each oclIsKindOf: #Package ].
+	innerPackages := aPackage nestedPackages.
 	^ innerPackages asSet , (innerPackages flatCollectAsSet: [ :each | self allPackagesIn: each ])
 ]
 
 { #category : 'enumerating' }
 OPUmlPackageViewModel >> allTypeElements [
-	| packagedElements nestedPackages types |
-	packagedElements := self model packagedElements.
-	types := (packagedElements select: [ :each | each oclIsKindOf: #Type ]) asSet.
-	nestedPackages := packagedElements select: [ :each | each oclIsKindOf: #Package ].
-	nestedPackages do: [ :eachPackage |
-		types addAll: (self registry viewModelFor: eachPackage) allTypeElements ].
+
+	| types |
+	types := self model ownedTypes asSet.
+	self model nestedPackages do: [ :eachPackage | types addAll: (self registry viewModelFor: eachPackage) allTypeElements ].
 	^ types
 ]
 
 { #category : 'private' }
 OPUmlPackageViewModel >> basicRemoveModel [
-	self parentPackageViewModel
-		ifNotNil: [ :packageViewModel |
-			packageViewModel model ifNotNil: [ :packageModel |
-				packageModel packagedElements remove: self model ifAbsent: [ ] ] ]
-		ifNil: [
+
+	self model nestingPackage ifNotNil: [ :packageModel | packageModel packagedElements remove: self model ifAbsent: [ ] ] ifNil: [
 			self projectViewModel ifNotNil: [ :projectViewModel |
 				projectViewModel model ifNotNil: [ :project |
-					project removeModel: self model ] ] ]
+					(project models includes: self model) ifTrue: [ project removeModel: self model ] ] ] ]
 ]
 
 { #category : 'accessing' }

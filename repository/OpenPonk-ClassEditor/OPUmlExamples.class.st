@@ -46,6 +46,7 @@ OPUmlExamples class >> enumerationWithLiterals [
 { #category : 'examples' }
 OPUmlExamples class >> exampleAlcoholAndBarrel [
 	"Answers a model containing Alcohol, Beer, and Barrel classes connected by associations with an applied stereotype, independent of OntoUML."
+
 	<script: 'self exampleAlcoholAndBarrel inspect'>
 	| model barrelClass beerClass alcoholClass containmentAssociation subQuantityAssociation barrelProperty beerProperty alcoholProperty beerSubProperty stereotype |
 	model := self emptyModel.
@@ -72,7 +73,6 @@ OPUmlExamples class >> exampleAlcoholAndBarrel [
 		aggregation: OPUMLAggregationKind composite;
 		owningAssociation: containmentAssociation;
 		type: beerClass.
-	containmentAssociation memberEnds addAll: containmentAssociation ownedEnds.
 
 	subQuantityAssociation := OPUMLAssociation new name: 'subQuantity'.
 	(beerSubProperty := OPUMLProperty new)
@@ -88,14 +88,13 @@ OPUmlExamples class >> exampleAlcoholAndBarrel [
 		aggregation: OPUMLAggregationKind composite;
 		owningAssociation: subQuantityAssociation;
 		type: alcoholClass.
-	subQuantityAssociation memberEnds addAll: subQuantityAssociation ownedEnds.
 
 	model packagedElements: {
-		barrelClass .
-		beerClass .
-		alcoholClass .
-		containmentAssociation .
-		subQuantityAssociation } asOrderedCollection.
+			barrelClass.
+			beerClass.
+			alcoholClass.
+			containmentAssociation.
+			subQuantityAssociation } asOrderedCollection.
 
 	^ model
 ]

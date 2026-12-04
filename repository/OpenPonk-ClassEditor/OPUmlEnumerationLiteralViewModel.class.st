@@ -29,18 +29,6 @@ OPUmlEnumerationLiteralViewModel >> createModelIn: aParentModel [
 ]
 
 { #category : 'accessing' }
-OPUmlEnumerationLiteralViewModel >> dependingOnElements [
-
-	^ super dependingOnElements , (Set with: self model enumeration)
-]
-
-{ #category : 'accessing' }
-OPUmlEnumerationLiteralViewModel >> findParentViewModel [
-    self model enumeration ifNotNil: [ :m | ^ self registry viewModelFor: m ].
-    ^ super findParentViewModel
-]
-
-{ #category : 'accessing' }
 OPUmlEnumerationLiteralViewModel >> icon [ ^ OPUmlIcons literalIcon
 ]
 

@@ -107,6 +107,70 @@ OPUmlElementViewModelTest >> testDescriptionStereotypeContentWithoutAndWithAppli
 ]
 
 { #category : 'tests' }
+OPUmlElementViewModelTest >> testFindOwningPackageAndFindParentViewModelViaOwner [
+
+	| testProject rootPackage nestedPackage umlClass umlEnum literal attribute operation association assocEnd packageImport testRegistry rootViewModel detachedViewModel visited |
+	testProject := OPProject named: 'OwnerHierarchyProject'.
+	rootPackage := OPUMLPackage new name: 'Root'.
+	nestedPackage := OPUMLPackage new name: 'Nested'.
+	umlClass := OPUMLClass new name: 'Order'.
+	umlEnum := OPUMLEnumeration new name: 'Status'.
+	literal := OPUMLEnumerationLiteral new
+		           name: 'Open';
+		           enumeration: umlEnum;
+		           yourself.
+	attribute := OPUMLProperty new
+		             name: 'total';
+		             owningClass: umlClass;
+		             yourself.
+	operation := OPUMLOperation new
+		             name: 'submit';
+		             owningClass: umlClass;
+		             yourself.
+	association := OPUMLAssociation new name: 'Rel'.
+	assocEnd := OPUMLProperty new
+		            name: 'endA';
+		            owningAssociation: association;
+		            type: umlClass;
+		            yourself.
+	packageImport := OPUMLPackageImport new
+		                 importingNamespace: rootPackage;
+		                 importedPackage: nestedPackage;
+		                 yourself.
+	nestedPackage packagedElements
+		add: umlClass;
+		add: umlEnum;
+		add: association.
+	rootPackage packagedElements add: nestedPackage.
+	testProject addModel: rootPackage.
+	testRegistry := OPViewModelRegistry forProject: testProject.
+	rootViewModel := testRegistry viewModelFor: rootPackage.
+
+	self assert: (rootViewModel findOwningPackageFor: nil) identicalTo: nil.
+	self assert: (rootViewModel findOwningPackageFor: rootPackage) identicalTo: nil.
+	self assert: (rootViewModel findOwningPackageFor: nestedPackage) identicalTo: rootPackage.
+	self assert: (rootViewModel findOwningPackageFor: umlClass) identicalTo: nestedPackage.
+	self assert: (rootViewModel findOwningPackageFor: attribute) identicalTo: nestedPackage.
+	self assert: (rootViewModel findOwningPackageFor: operation) identicalTo: nestedPackage.
+	self assert: (rootViewModel findOwningPackageFor: literal) identicalTo: nestedPackage.
+	self assert: (rootViewModel findOwningPackageFor: assocEnd) identicalTo: nestedPackage.
+
+	self assert: rootViewModel findParentViewModel identicalTo: testRegistry projectViewModel.
+	self assert: (testRegistry viewModelFor: nestedPackage) findParentViewModel model identicalTo: rootPackage.
+	self assert: (testRegistry viewModelFor: umlClass) findParentViewModel model identicalTo: nestedPackage.
+	self assert: (testRegistry viewModelFor: attribute) findParentViewModel model identicalTo: umlClass.
+	self assert: (testRegistry viewModelFor: operation) findParentViewModel model identicalTo: umlClass.
+	self assert: (testRegistry viewModelFor: literal) findParentViewModel model identicalTo: umlEnum.
+	self assert: (testRegistry viewModelFor: assocEnd) findParentViewModel model identicalTo: association.
+	self assert: (testRegistry viewModelFor: packageImport) findParentViewModel model identicalTo: rootPackage.
+
+	detachedViewModel := OPUmlClassViewModel new model: umlClass.
+	visited := OrderedCollection new.
+	detachedViewModel allOwnedElementsInProjectDo: [ :each | visited add: each ].
+	self assertEmpty: visited
+]
+
+{ #category : 'tests' }
 OPUmlElementViewModelTest >> testModelDisplayStringAndModelTypeWithAndWithoutStereotype [
 
 	| umlClass classViewModel plainDisplay stereotypedDisplay modelType |
@@ -160,14 +224,14 @@ OPUmlElementViewModelTest >> testStereotypesInForUsesPassedModelArgument [
 { #category : 'tests' }
 OPUmlElementViewModelTest >> testValidateChecksOwnedAttributesOfClassifier [
 
-	| ownerClass association dualOwnerProperty classViewModel warnings |
+	| ownerClass association invalidAssociationProperty classViewModel warnings |
 	ownerClass := OPUMLClass new name: 'OwnerClass'.
 	association := OPUMLAssociation new name: 'Assoc'.
-	dualOwnerProperty := OPUMLProperty new
-		                     name: 'dualOwner';
-		                     owningClass: ownerClass;
-		                     owningAssociation: association;
-		                     yourself.
+	invalidAssociationProperty := OPUMLProperty new
+		                              name: 'untypedEnd';
+		                              owningClass: ownerClass;
+		                              association: association;
+		                              yourself.
 	classViewModel := OPUmlClassViewModel new model: ownerClass.
 	warnings := OrderedCollection new.
 
@@ -178,19 +242,22 @@ OPUmlElementViewModelTest >> testValidateChecksOwnedAttributesOfClassifier [
 				warning resume ].
 
 	self assert: warnings size equals: 1.
-	self assert: dualOwnerProperty owningAssociation identicalTo: nil
+	self
+		assert: (warnings first includesSubstring: 'although it is part of')
+		description: 'Classifier validation must check ownedAttributes via validateProperty:'
 ]
 
 { #category : 'tests' }
 OPUmlElementViewModelTest >> testValidatePropertyAllFailureBranchesAndRepairs [
 
-	| classA classB association endA endB classViewModel twoOwnersProp orphanTypedProp orphanUntypedProp warnings |
+	| classA classB dataType interface association endA endB dataTypeProp interfaceProp classViewModel orphanTypedProp orphanUntypedProp warnings |
 	classA := OPUMLClass new name: 'ClassA'.
 	classB := OPUMLClass new name: 'ClassB'.
+	dataType := OPUMLDataType new name: 'Money'.
+	interface := OPUMLInterface new name: 'Payable'.
 	association := OPUMLAssociation new name: 'Assoc'.
 	endA := OPUMLProperty new
 		        name: 'endA';
-		        association: association;
 		        owningAssociation: association;
 		        yourself.
 	endB := OPUMLProperty new
@@ -199,13 +266,30 @@ OPUmlElementViewModelTest >> testValidatePropertyAllFailureBranchesAndRepairs [
 		        owningClass: classB;
 		        type: classA;
 		        yourself.
-	association memberEnds
-		add: endA;
-		add: endB.
+	dataTypeProp := OPUMLProperty new
+		                name: 'amount';
+		                datatype: dataType;
+		                yourself.
+	interfaceProp := OPUMLProperty new
+		                 name: 'currency';
+		                 interface: interface;
+		                 yourself.
 	classViewModel := OPUmlClassViewModel new model: classA.
 	warnings := OrderedCollection new.
 
 	classViewModel validateProperty: nil.
+
+	[ classViewModel validateProperty: dataTypeProp ]
+		on: OPModelInvalid
+		do: [ :warning |
+				warnings add: warning messageText.
+				warning resume ].
+	[ classViewModel validateProperty: interfaceProp ]
+		on: OPModelInvalid
+		do: [ :warning |
+				warnings add: warning messageText.
+				warning resume ].
+	self assertEmpty: warnings.
 
 	[ classViewModel validateProperty: endA ]
 		on: OPModelInvalid
@@ -213,18 +297,6 @@ OPUmlElementViewModelTest >> testValidatePropertyAllFailureBranchesAndRepairs [
 				warnings add: warning messageText.
 				warning resume ].
 	self assert: endA type identicalTo: classB.
-
-	twoOwnersProp := OPUMLProperty new
-		                 name: 'dual';
-		                 owningClass: classA;
-		                 owningAssociation: association;
-		                 yourself.
-	[ classViewModel validateProperty: twoOwnersProp ]
-		on: OPModelInvalid
-		do: [ :warning |
-				warnings add: warning messageText.
-				warning resume ].
-	self assert: twoOwnersProp owningAssociation isNil description: 'Two-owner repair must clear owningAssociation'.
 
 	orphanTypedProp := OPUMLProperty new
 		                   name: 'orphanTyped';
@@ -245,8 +317,8 @@ OPUmlElementViewModelTest >> testValidatePropertyAllFailureBranchesAndRepairs [
 		do: [ :warning |
 				warnings add: warning messageText.
 				warning resume ].
-	self assert: orphanUntypedProp owningClass isNil description: 'Untyped orphan cannot infer owningClass'.
-	self assert: warnings size equals: 4
+	self assert: orphanUntypedProp owningClass identicalTo: nil.
+	self assert: warnings size equals: 3
 ]
 
 { #category : 'tests' }

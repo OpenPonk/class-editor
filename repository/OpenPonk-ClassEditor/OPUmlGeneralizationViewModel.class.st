@@ -31,7 +31,7 @@ OPUmlGeneralizationViewModel >> basicRemoveModel [
 			eachSet generalizations remove: self model ifAbsent: [ ].
 			eachSet generalizations ifEmpty: [
 					| owningPackageModel |
-					owningPackageModel := (self registry ifNotNil: [ self findOwningPackageFor: eachSet ]) ifNil: [ targetPackageModel ].
+					owningPackageModel := (self findOwningPackageFor: eachSet) ifNil: [ targetPackageModel ].
 					owningPackageModel ifNotNil: [ :packageModel | packageModel packagedElements remove: eachSet ifAbsent: [ ] ] ] ].
 
 	specificClassifier ifNotNil: [ :specific | specific generalizations remove: self model ifAbsent: [ ] ].

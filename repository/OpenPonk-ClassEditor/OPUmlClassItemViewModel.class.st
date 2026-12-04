@@ -24,19 +24,6 @@ OPUmlClassItemViewModel >> basicRemoveModel [
 	self model datatype: nil
 ]
 
-{ #category : 'accessing' }
-OPUmlClassItemViewModel >> dependingOnElements [
-	| asSetOrEmpty |
-	asSetOrEmpty := [ :nullableElement |
-	                nullableElement
-		                ifNil: [ Set empty ]
-		                ifNotNil: [ :element | Set with: element ] ].
-	^ super dependingOnElements
-	  , (asSetOrEmpty value: self model owningClass)
-	  , (asSetOrEmpty value: self model interface)
-	  , (asSetOrEmpty value: self model datatype)
-]
-
 { #category : 'forms' }
 OPUmlClassItemViewModel >> descriptionIsStatic [
 	<magritteDescription>
