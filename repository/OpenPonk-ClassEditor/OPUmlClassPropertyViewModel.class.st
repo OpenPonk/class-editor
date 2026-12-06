@@ -46,26 +46,9 @@ OPUmlClassPropertyViewModel >> createModelIn: aClass [
 OPUmlClassPropertyViewModel >> descriptionDefaultValue [
 
 	<magritteDescription>
-	^ MAStringDescription new
-		  accessor: (MAPluggableAccessor
-				   read: [ :propertyViewModel |
-						   | defaultValue |
-						   defaultValue := propertyViewModel model defaultValue.
-						   ((defaultValue isKindOf: OPUMLOpaqueExpression) and: [ defaultValue bodies isNotEmpty ])
-							   ifTrue: [ defaultValue bodies first ]
-							   ifFalse: [ '' ] ]
-				   write: [ :propertyViewModel :newValue |
-						   | property |
-						   property := propertyViewModel model.
-						   property defaultValue ifNil: [ property defaultValue: OPUMLOpaqueExpression new ].
-						   (property defaultValue isKindOf: OPUMLOpaqueExpression) ifTrue: [
-									   property defaultValue bodies: ((newValue isNil or: [ newValue isEmpty ])
-												    ifTrue: [ #(  ) ]
-												    ifFalse: [ { newValue } ]) ].
-						   self modelChanged ]);
-		  label: 'Default Value';
-		  priority: 42;
-		  yourself
+	^ OPUmlPropertyMagritteDescriptions
+		  descriptionDefaultValueForReader: [ :propertyViewModel | propertyViewModel model ]
+		  label: 'Default Value'
 ]
 
 { #category : 'forms' }
@@ -112,21 +95,7 @@ OPUmlClassPropertyViewModel >> descriptionIsUnique [
 OPUmlClassPropertyViewModel >> descriptionMultiplicity [
 
 	<magritteDescription>
-	^ MASingleOptionDescription new
-		  beExtensible;
-		  options: #( '0..1' '1..1' '0..*' '1..*' );
-		  reference: MAStringDescription new;
-		  accessor: (MAPluggableAccessor
-				   read: [ :me |
-					   me model lowerBound asString , '..'
-					   , me model upperBound asString ]
-				   write: [ :me :newValue |
-					   self writeMultiplicityFrom: newValue to: me model.
-					   self modelChanged ]);
-		  label: 'Multiplicity';
-		  priority: 9;
-		  beSorted;
-		  yourself
+	^ OPUmlPropertyMagritteDescriptions descriptionMultiplicityForReader: [ :propertyViewModel | propertyViewModel model ]
 ]
 
 { #category : 'forms' }
@@ -273,24 +242,4 @@ OPUmlClassPropertyViewModel >> validate [
 
 	super validate.
 	self validateProperty: self model
-]
-
-{ #category : 'parsing' }
-OPUmlClassPropertyViewModel >> writeMultiplicityFrom: aString to: aProperty [
-	| values |
-	(aString includesSubstring: '..')
-		ifTrue: [ | split |
-			split := aString splitOn: '..'.
-			values := {split first asNumber.
-			split second = '*'
-				ifTrue: [ '*' ]
-				ifFalse: [ split second asNumber ]} ]
-		ifFalse: [ aString = '*'
-				ifTrue: [ values := #(0 '*') ]
-				ifFalse: [ values := {aString asNumber.
-					aString asNumber} ] ].
-	aProperty lowerValue ifNil: [ aProperty lowerValue: OPUMLLiteralInteger new ].
-	aProperty upperValue ifNil: [ aProperty upperValue: OPUMLLiteralUnlimitedNatural new ].
-	aProperty lowerValue value: values first.
-	aProperty upperValue value: values second
 ]

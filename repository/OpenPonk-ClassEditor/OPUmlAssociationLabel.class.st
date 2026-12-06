@@ -9,12 +9,6 @@ Class {
 	#tag : 'DiagramElements'
 }
 
-{ #category : 'adding' }
-OPUmlAssociationLabel >> defaultAnchorConstraintPosition [
-
-	^ OPRSAnchorConstraintBalanceReference balance: 0.5
-]
-
 { #category : 'accessing' }
 OPUmlAssociationLabel >> defaultText [
 	^ String streamContents: [ :stream |

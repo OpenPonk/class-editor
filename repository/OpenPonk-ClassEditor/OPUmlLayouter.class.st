@@ -49,6 +49,22 @@ OPUmlLayouter >> applyGridLayoutOn: aGroupOfBoxes [
 		on: aGroupOfBoxes
 ]
 
+{ #category : 'layouts' }
+OPUmlLayouter >> applyHierarchicalLayout: aLayout [
+
+	self applyLayout: [ :boxes :hierarchy :links |
+			(OPLayoutLoopDetector haveLoopsBoxes: boxes links: hierarchy , links)
+				ifTrue: [ self applyGridLayoutOn: boxes ]
+				ifFalse: [
+						| centerY |
+						aLayout
+							verticalGap: 100;
+							horizontalGap: 100;
+							on: boxes edges: hierarchy , links.
+						centerY := (RSGroup withAll: boxes) encompassingRectangle center y.
+						boxes do: [ :each | each translateBy: 0 @ 2 * (centerY - each position y) ] ] ]
+]
+
 { #category : 'userinterface' }
 OPUmlLayouter >> applyLayout: aThreeArgBlock [
 	| allTargetNodes snapshot activeContainers topLevelBoxes generalizations extensions linkRelationships invertedExtensionShapes filteredHierarchy filteredLinks commands |
@@ -165,32 +181,12 @@ OPUmlLayouter >> layoutInnerContentOf: aContainerElement shapes: directShapes ed
 OPUmlLayouter >> sugiyamaLayout [
 	"Applies a Sugiyama layout to boxes and relationships, falling back silently to grid layout on cycles."
 
-	self applyLayout: [ :boxes :hierarchy :links |
-			(OPLayoutLoopDetector haveLoopsBoxes: boxes links: hierarchy , links)
-				ifTrue: [ self applyGridLayoutOn: boxes ]
-				ifFalse: [
-						| centerY |
-						RSSugiyamaLayout new
-							verticalGap: 100;
-							horizontalGap: 100;
-							on: boxes edges: hierarchy , links.
-						centerY := (RSGroup withAll: boxes) encompassingRectangle center y.
-						boxes do: [ :each | each translateBy: 0 @ 2 * (centerY - each position y) ] ] ]
+	self applyHierarchicalLayout: RSSugiyamaLayout new
 ]
 
 { #category : 'layouts' }
 OPUmlLayouter >> treeLayout [
 	"Applies a tree layout to boxes and relationships, falling back silently to grid layout on cycles."
 
-	self applyLayout: [ :boxes :hierarchy :links |
-			(OPLayoutLoopDetector haveLoopsBoxes: boxes links: hierarchy , links)
-				ifTrue: [ self applyGridLayoutOn: boxes ]
-				ifFalse: [
-						| centerY |
-						RSTreeLayout new
-							verticalGap: 100;
-							horizontalGap: 100;
-							on: boxes edges: hierarchy , links.
-						centerY := (RSGroup withAll: boxes) encompassingRectangle center y.
-						boxes do: [ :each | each translateBy: 0 @ 2 * (centerY - each position y) ] ] ]
+	self applyHierarchicalLayout: RSTreeLayout new
 ]

@@ -13,6 +13,55 @@ Class {
 	#tag : 'Forms'
 }
 
+{ #category : 'descriptions' }
+OPUmlPropertyMagritteDescriptions class >> descriptionDefaultValueForReader: aReaderBlock label: aLabel [
+
+	^ MAStringDescription new
+		  accessor: (MAPluggableAccessor
+				   read: [ :targetViewModel |
+						   | defaultValue |
+						   defaultValue := (aReaderBlock value: targetViewModel) defaultValue.
+						   ((defaultValue isKindOf: OPUMLOpaqueExpression) and: [ defaultValue bodies isNotEmpty ])
+							   ifTrue: [ defaultValue bodies first ]
+							   ifFalse: [ '' ] ]
+				   write: [ :targetViewModel :newValue |
+						   | property |
+						   property := aReaderBlock value: targetViewModel.
+						   property defaultValue ifNil: [ property defaultValue: OPUMLOpaqueExpression new ].
+						   (property defaultValue isKindOf: OPUMLOpaqueExpression) ifTrue: [
+									   property defaultValue bodies: ((newValue isNil or: [ newValue isEmpty ])
+												    ifTrue: [ #(  ) ]
+												    ifFalse: [ { newValue } ]) ].
+						   targetViewModel modelChanged ]);
+		  label: aLabel;
+		  priority: 42;
+		  yourself
+]
+
+{ #category : 'descriptions' }
+OPUmlPropertyMagritteDescriptions class >> descriptionMultiplicityForReader: aReaderBlock [
+
+	^ MASingleOptionDescription new
+		  beExtensible;
+		  options: #( '0..1' '1..1' '0..*' '1..*' );
+		  reference: MAStringDescription new;
+		  accessor: (MAPluggableAccessor
+				   read: [ :targetViewModel |
+						   | property |
+						   property := aReaderBlock value: targetViewModel.
+						   String streamContents: [ :stream |
+									   stream print: property lowerBound.
+									   stream << '..'.
+									   stream << property upperBound asString ] ]
+				   write: [ :targetViewModel :newValue |
+						   targetViewModel writeMultiplicityFrom: newValue to: (aReaderBlock value: targetViewModel).
+						   targetViewModel modelChanged ]);
+		  label: 'Multiplicity';
+		  priority: 9;
+		  beSorted;
+		  yourself
+]
+
 { #category : 'instance creation' }
 OPUmlPropertyMagritteDescriptions class >> reader: aBlock labelPrefix: aLabelPrefix [
 	^ self new
@@ -61,26 +110,7 @@ OPUmlPropertyMagritteDescriptions >> descriptionAggregation [
 OPUmlPropertyMagritteDescriptions >> descriptionDefaultValue [
 
 	<magritteDescription>
-	^ MAStringDescription new
-		  accessor: (MAPluggableAccessor
-				   read: [ :targetViewModel |
-						   | defaultValue |
-						   defaultValue := (reader value: targetViewModel) defaultValue.
-						   ((defaultValue isKindOf: OPUMLOpaqueExpression) and: [ defaultValue bodies isNotEmpty ])
-							   ifTrue: [ defaultValue bodies first ]
-							   ifFalse: [ '' ] ]
-				   write: [ :targetViewModel :newValue |
-						   | property |
-						   property := reader value: targetViewModel.
-						   property defaultValue ifNil: [ property defaultValue: OPUMLOpaqueExpression new ].
-						   (property defaultValue isKindOf: OPUMLOpaqueExpression) ifTrue: [
-									   property defaultValue bodies: ((newValue isNil or: [ newValue isEmpty ])
-												    ifTrue: [ #(  ) ]
-												    ifFalse: [ { newValue } ]) ].
-						   targetViewModel modelChanged ]);
-		  label: labelPrefix , 'Default Value';
-		  priority: 42;
-		  yourself
+	^ self class descriptionDefaultValueForReader: reader label: labelPrefix , 'Default Value'
 ]
 
 { #category : 'descriptions' }
@@ -151,22 +181,9 @@ OPUmlPropertyMagritteDescriptions >> descriptionIsUnique [
 
 { #category : 'descriptions' }
 OPUmlPropertyMagritteDescriptions >> descriptionMultiplicity [
+
 	<magritteDescription>
-	^ MASingleOptionDescription new
-		  beExtensible;
-		  options: #( '0..1' '1..1' '0..*' '1..*' );
-		  reference: MAStringDescription new;
-		  accessor: (MAPluggableAccessor
-				   read: [ :targetViewModel |
-					   (reader value: targetViewModel) lowerBound asString , '..'
-					   , (reader value: targetViewModel) upperBound asString ]
-				   write: [ :targetViewModel :newValue |
-					   targetViewModel writeMultiplicityFrom: newValue to: (reader value: targetViewModel).
-					   targetViewModel modelChanged ]);
-		  label: 'Multiplicity';
-		  priority: 9;
-		  beSorted;
-		  yourself
+	^ self class descriptionMultiplicityForReader: reader
 ]
 
 { #category : 'descriptions' }

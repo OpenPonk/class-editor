@@ -10,6 +10,12 @@ Class {
 }
 
 { #category : 'adding' }
+OPUmlEdgeLabel >> defaultAnchorConstraintPosition [
+
+	^ OPRSAnchorConstraintBalanceReference balance: 0.5
+]
+
+{ #category : 'adding' }
 OPUmlEdgeLabel >> defaultMinDistance [
 
 	^ 5

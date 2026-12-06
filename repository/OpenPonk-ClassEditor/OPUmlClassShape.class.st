@@ -44,24 +44,27 @@ OPUmlClassShape >> operationsCompartment [
 	^ operationsCompartment
 ]
 
-{ #category : 'rendering' }
+{ #category : 'removing' }
 OPUmlClassShape >> removeAttribute: anAttributeShape [
-	anAttributeShape remove.
-	attributesCompartment ifNotNil: [ :compartment |
-		compartment ownedElements ifEmpty: [
-			attributesCompartment remove.
-			attributesCompartment := nil ] ].
+
+	self removeCompartmentElement: anAttributeShape from: attributesCompartment ifEmptyDo: [ attributesCompartment := nil ]
+]
+
+{ #category : 'removing' }
+OPUmlClassShape >> removeCompartmentElement: anElementShape from: aCompartment ifEmptyDo: aResetBlock [
+
+	anElementShape remove.
+	aCompartment ifNotNil: [ :compartment |
+			compartment ownedElements ifEmpty: [
+					compartment remove.
+					aResetBlock value ] ].
 	self isRendered ifTrue: [ self updateRenderFromModel ]
 ]
 
-{ #category : 'rendering' }
+{ #category : 'removing' }
 OPUmlClassShape >> removeOperation: anOperationShape [
-	anOperationShape remove.
-	operationsCompartment ifNotNil: [ :compartment |
-		compartment ownedElements ifEmpty: [
-			operationsCompartment remove.
-			operationsCompartment := nil ] ].
-	self isRendered ifTrue: [ self updateRenderFromModel ]
+
+	self removeCompartmentElement: anOperationShape from: operationsCompartment ifEmptyDo: [ operationsCompartment := nil ]
 ]
 
 { #category : 'sorting' }

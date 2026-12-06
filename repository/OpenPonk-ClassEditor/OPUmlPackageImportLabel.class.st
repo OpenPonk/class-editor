@@ -9,12 +9,6 @@ Class {
 	#tag : 'DiagramElements'
 }
 
-{ #category : 'adding' }
-OPUmlPackageImportLabel >> defaultAnchorConstraintPosition [
-
-	^ OPRSAnchorConstraintBalanceReference balance: 0.5
-]
-
 { #category : 'accessing' }
 OPUmlPackageImportLabel >> defaultText [
 

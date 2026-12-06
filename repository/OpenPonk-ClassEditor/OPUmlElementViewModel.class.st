@@ -326,3 +326,29 @@ OPUmlElementViewModel >> validationFailedPropertyWithoutOwner: aProperty [
 	aProperty type ifNil: [ ^ self ].
 	aProperty owningClass: aProperty type
 ]
+
+{ #category : 'private' }
+OPUmlElementViewModel >> writeMultiplicityFrom: aString to: aProperty [
+
+	| values |
+	(aString includesSubstring: '..')
+		ifTrue: [
+				| split |
+				split := aString splitOn: '..'.
+				values := {
+					          split first asNumber.
+					          (split second = '*'
+						           ifTrue: [ '*' ]
+						           ifFalse: [ split second asNumber ]) } ]
+		ifFalse: [
+				values := aString = '*'
+					          ifTrue: [ #( 0 '*' ) ]
+					          ifFalse: [
+							          {
+								          aString asNumber.
+								          aString asNumber } ] ].
+	aProperty lowerValue ifNil: [ aProperty lowerValue: OPUMLLiteralInteger new ].
+	aProperty upperValue ifNil: [ aProperty upperValue: OPUMLLiteralUnlimitedNatural new ].
+	aProperty lowerValue value: values first.
+	aProperty upperValue value: values second
+]
