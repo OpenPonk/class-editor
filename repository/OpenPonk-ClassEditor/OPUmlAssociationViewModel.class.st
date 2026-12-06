@@ -43,8 +43,12 @@ OPUmlAssociationViewModel >> childrenModels [
 
 { #category : 'accessing' }
 OPUmlAssociationViewModel >> creationPriority [
-	"Edges must be created and rendered after connected nodes."
-	^ 20
+	"Edges must be created and rendered after connected nodes, and after any referenced association."
+
+	^ (self model isNotNil and: [
+		   self model memberEnds anySatisfy: [ :eachEnd | eachEnd type isNotNil and: [ eachEnd type oclIsKindOf: #Association ] ] ])
+		  ifTrue: [ 30 ]
+		  ifFalse: [ 20 ]
 ]
 
 { #category : 'accessing' }

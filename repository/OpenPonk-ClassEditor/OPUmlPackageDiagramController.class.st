@@ -125,6 +125,7 @@ OPUmlPackageDiagramController >> initializeProfile: aProfile palette: aPalette [
 				whenCreated: [ :classController |
 						classController viewModel applyStereotype: stereotypeElement to: classController model.
 						classController model name: stereotypeElement name.
+						classController model appliedStereotypes do: [ :eachApplied | eachApplied configureCreatedElement: classController model ].
 						classController modelChanged.
 						classController diagramController ifNotNil: [ :activeDiagramController |
 									activeDiagramController editor ifNotNil: [ :activeEditor |
@@ -136,6 +137,8 @@ OPUmlPackageDiagramController >> initializeProfile: aProfile palette: aPalette [
 				icon: OPUmlIcons directedAssociationIcon;
 				whenCreated: [ :associationController |
 						associationController viewModel applyStereotype: stereotypeRelation to: associationController model.
+						associationController model appliedStereotypes do: [ :eachApplied |
+								eachApplied configureCreatedElement: associationController model ].
 						associationController modelChanged ] ]
 ]
 

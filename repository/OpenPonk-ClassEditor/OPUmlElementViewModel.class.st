@@ -154,34 +154,26 @@ OPUmlElementViewModel >> descriptionStereotypeAttributes [
 
 { #category : 'forms' }
 OPUmlElementViewModel >> descriptionStereotypeContent [
+
 	| names stereotypes |
-	stereotypes := self modelRootViewModel model profileApplications
-		ifEmpty: [ ^ nil ]
-		ifNotEmpty: [ :applications |
-			applications flatCollect: [ :each |
-				self
-					stereotypesIn: each appliedProfile
-					for: self model ] ].
-	names := stereotypes asArray collect: [ :each |
-		each name -> each name ].
+	stereotypes := (self modelRootViewModel model profileApplications
+		                ifEmpty: [ ^ nil ]
+		                ifNotEmpty: [ :applications |
+		                applications flatCollect: [ :each | self stereotypesIn: each appliedProfile for: self model ] ]) sorted: [
+		               :firstStereotype
+		               :secondStereotype | firstStereotype name <= secondStereotype name ].
+	names := stereotypes asArray collect: [ :each | each name -> each name ].
 	^ MASingleOptionDescription new
-		optionsAndLabels: { (nil -> '') } , names;
-		accessor: (MAPluggableAccessor
-			read: [ :me |
-				me model appliedStereotypes
-					ifEmpty: [ nil ]
-					ifNotEmpty: [ :col | col first umlClassName ] ]
-			write: [ :me :newValue |
-				newValue
-					ifNil: [ me removeStereotypesIn: me model ]
-					ifNotNil: [
-						me
-							applyStereotype:
-								(stereotypes detect: [ :each | each name = newValue ])
-							to: me model ] ]);
-		label: 'Stereotype';
-		priority: 4;
-		yourself
+		  optionsAndLabels: { (nil -> '') } , names;
+		  accessor: (MAPluggableAccessor
+				   read: [ :me | me model appliedStereotypes ifEmpty: [ nil ] ifNotEmpty: [ :col | col first umlClassName ] ]
+				   write: [ :me :newValue |
+						   newValue
+							   ifNil: [ me removeStereotypesIn: me model ]
+							   ifNotNil: [ me applyStereotype: (stereotypes detect: [ :each | each name = newValue ]) to: me model ] ]);
+		  label: 'Stereotype';
+		  priority: 4;
+		  yourself
 ]
 
 { #category : 'forms' }

@@ -76,6 +76,37 @@ OPUmlElementViewModelTest >> testDescriptionModelInfoAndVisibility [
 ]
 
 { #category : 'tests' }
+OPUmlElementViewModelTest >> testDescriptionStereotypeContentOptionsAreSortedAlphabetically [
+
+	| testProject rootPackage umlClass customProfile testRegistry classViewModel description optionNames |
+	testProject := OPProject new.
+	rootPackage := OPUMLPackage new name: 'Root'.
+	umlClass := OPUMLClass new name: 'Sample'.
+	rootPackage packagedElements add: umlClass.
+	customProfile := OPUMLProfile new name: 'UnsortedProfile'.
+	#( 'Zeta' 'Alpha' 'Middle' ) do: [ :stereotypeName |
+			| stereotype baseAttribute |
+			stereotype := OPUMLStereotype new name: stereotypeName.
+			baseAttribute := OPUMLProperty new
+				                 name: 'base_Class';
+				                 type: (OPUMLClass new name: 'Class');
+				                 yourself.
+			stereotype ownedAttributes add: baseAttribute.
+			customProfile packagedElements add: stereotype ].
+	rootPackage profileApplications add: (OPUMLProfileApplication new
+			 appliedProfile: customProfile;
+			 yourself).
+	testProject addModel: rootPackage.
+	testRegistry := OPViewModelRegistry forProject: testProject.
+	classViewModel := testRegistry viewModelFor: umlClass.
+
+	description := classViewModel descriptionStereotypeContent.
+	self assert: description options first identicalTo: nil.
+	optionNames := description options allButFirst.
+	self assert: optionNames equals: #( 'Alpha' 'Middle' 'Zeta' )
+]
+
+{ #category : 'tests' }
 OPUmlElementViewModelTest >> testDescriptionStereotypeContentWithoutAndWithAppliedProfile [
 
 	| testProject rootPackage umlClass testRegistry classViewModel description |

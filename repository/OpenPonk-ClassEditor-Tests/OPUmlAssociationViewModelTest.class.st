@@ -122,6 +122,33 @@ OPUmlAssociationViewModelTest >> testCreationPriorityIsHigherThanClassifierPrior
 ]
 
 { #category : 'tests' }
+OPUmlAssociationViewModelTest >> testCreationPriorityIsHigherWhenReferencingAssociation [
+
+	| relatorClass derivationAssociation derivationViewModel |
+	relatorClass := OPUMLClass new name: 'Relator'.
+	derivationAssociation := OPUMLAssociation new name: 'derivation'.
+	OPUMLProperty new
+		owningAssociation: derivationAssociation;
+		name: 'relator';
+		type: relatorClass.
+	OPUMLProperty new
+		owningAssociation: derivationAssociation;
+		name: 'material';
+		type: model.
+	derivationAssociation memberEnds addAll: derivationAssociation ownedEnds.
+	rootModel packagedElements
+		add: relatorClass;
+		add: derivationAssociation.
+	derivationViewModel := registry viewModelFor: derivationAssociation.
+
+	self assert: viewModel creationPriority equals: 20.
+	self assert: derivationViewModel creationPriority equals: 30.
+	self
+		assert: derivationViewModel creationPriority > viewModel creationPriority
+		description: 'Association targeting another association must have strictly higher creationPriority'
+]
+
+{ #category : 'tests' }
 OPUmlAssociationViewModelTest >> testDependentElementsIncludesAssociationsReferencingSelf [
 
 	| relatorClass derivationAssociation |

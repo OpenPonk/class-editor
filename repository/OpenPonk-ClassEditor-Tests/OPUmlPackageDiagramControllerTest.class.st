@@ -69,6 +69,72 @@ OPUmlPackageDiagramControllerTest >> testInitializePaletteCreatesExpectedFactori
 ]
 
 { #category : 'tests' }
+OPUmlPackageDiagramControllerTest >> testInitializeProfilePaletteConfiguresCreatedClassAndAssociation [
+
+	| profile stereotypeMetaClass classStereotypeClass assocStereotypeClass classStereotype assocStereotype palette classEntry assocEntry umlClass classController association sourceClass targetClass assocController |
+	classStereotypeClass := ClClock newAnonymousSubclass.
+	classStereotypeClass compile: 'configureCreatedElement: aClass aClass isAbstract: true' classified: 'initialization'.
+	assocStereotypeClass := IPIssueTag newAnonymousSubclass.
+	assocStereotypeClass
+		compile: 'configureCreatedElement: anAssociation anAssociation memberEnds second aggregation: OPUMLAggregationKind composite'
+		classified: 'initialization'.
+
+	stereotypeMetaClass := OPUMLStereotype newAnonymousSubclass.
+	stereotypeMetaClass compile: 'implementationClass ^ self tags at: #testImplementationClass' classified: 'accessing'.
+
+	profile := OPUMLProfile new name: 'ConfiguredProfile'.
+	classStereotype := stereotypeMetaClass new name: 'Clock'.
+	classStereotype tags at: #testImplementationClass put: classStereotypeClass.
+	classStereotype ownedAttributes add: (OPUMLProperty new
+			 name: 'base_Class';
+			 type: (OPUMLClass new name: 'Class');
+			 yourself).
+	assocStereotype := stereotypeMetaClass new name: 'IssueTag'.
+	assocStereotype tags at: #testImplementationClass put: assocStereotypeClass.
+	assocStereotype ownedAttributes add: (OPUMLProperty new
+			 name: 'base_Association';
+			 type: (OPUMLClass new name: 'Association');
+			 yourself).
+	profile packagedElements
+		add: classStereotype;
+		add: assocStereotype.
+	controller model profileApplications add: (OPUMLProfileApplication new appliedProfile: profile).
+
+	palette := OPPalette new.
+	controller initializeProfilesPalette: palette.
+	classEntry := palette entries detect: [ :eachEntry | eachEntry label = 'Clock' ].
+	assocEntry := palette entries detect: [ :eachEntry | eachEntry label = 'IssueTag' ].
+
+	umlClass := OPUMLClass new name: 'Original'.
+	classController := OPUmlClassController new
+		                   diagramController: controller;
+		                   model: umlClass;
+		                   yourself.
+	(classEntry tool instVarNamed: #onComplete) value: classController.
+	self assert: umlClass isAbstract description: 'Class stereotype configureCreatedElement: hook must run on palette creation'.
+
+	sourceClass := OPUMLClass new name: 'Source'.
+	targetClass := OPUMLClass new name: 'Target'.
+	association := OPUMLAssociation new name: 'Link'.
+	OPUMLProperty new
+		owningAssociation: association;
+		type: sourceClass.
+	OPUMLProperty new
+		owningAssociation: association;
+		type: targetClass.
+	association memberEnds addAll: association ownedEnds.
+	assocController := OPUmlAssociationController new
+		                   diagramController: controller;
+		                   model: association;
+		                   yourself.
+	(assocEntry tool instVarNamed: #onComplete) value: assocController.
+	self assert: association memberEnds second aggregation equals: OPUMLAggregationKind composite.
+
+	ClClock new configureCreatedElement: umlClass.
+	self assert: umlClass isAbstract description: 'Default OPUMLMetaElement configureCreatedElement: must be a no-op'
+]
+
+{ #category : 'tests' }
 OPUmlPackageDiagramControllerTest >> testInitializeProfilePaletteCreatesClassAndRelationshipStereotypeEntries [
 
 	| profile abstractStereotype relStereotype relBaseAttr palette classEntry relEntry classController assocController mockWorkbench mockForm editor |
