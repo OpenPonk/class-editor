@@ -15,7 +15,10 @@ Class {
 OPUmlEdge >> colorMarker: aMarker [
 
 	aMarker ifNotNil: [ :theMarker |
-		aMarker shape color: (self roassalShape ifNil: [ Color black ] ifNotNil: [ :theShape | theShape color ]) ].
+			OPRSTheme
+				use: self diagramTheme
+				during: [
+				theMarker shape color: (self roassalShape ifNil: [ self renderedStrokeColor ] ifNotNil: [ :theShape | theShape color ]) ] ].
 	^ aMarker
 ]
 
@@ -41,16 +44,17 @@ OPUmlEdge >> rebindRoassalEndpoints [
 { #category : 'rendering' }
 OPUmlEdge >> renderBasicShape [
 
-	^ OPRSPolyline new
-		  attachPoint: OPRSOrthogonalBorderAttachPoint new;
-		  controlPointsController: OPRSDraggableCPController new;
-		  addInteraction: OPRSDraggableControlPoints;
-		  color: Color black;
-		  from: self sourceRoassalShape;
-		  to: self targetRoassalShape;
-		  markerStart: (self colorMarker: self tailMarker);
-		  markerEnd: (self colorMarker: self headMarker);
-		  yourself
+	^ OPRSTheme use: self diagramTheme during: [
+			  OPRSPolyline new
+				  attachPoint: OPRSOrthogonalBorderAttachPoint new;
+				  controlPointsController: OPRSDraggableCPController new;
+				  addInteraction: OPRSDraggableControlPoints;
+				  color: self renderedStrokeColor;
+				  from: self sourceRoassalShape;
+				  to: self targetRoassalShape;
+				  markerStart: (self colorMarker: self tailMarker);
+				  markerEnd: (self colorMarker: self headMarker);
+				  yourself ]
 ]
 
 { #category : 'Roassal2 - manipulation' }
@@ -76,14 +80,35 @@ OPUmlEdge >> tailMarker [
 ]
 
 { #category : 'rendering' }
+OPUmlEdge >> updateMarkers [
+
+	OPRSTheme use: self diagramTheme during: [
+			self roassalShape
+				resetMarkers;
+				markerEnd: (self colorMarker: self headMarker);
+				markerStart: (self colorMarker: self tailMarker) ]
+]
+
+{ #category : 'rendering' }
 OPUmlEdge >> updateRenderFromModel [
 
 	super updateRenderFromModel.
-
-	self roassalShape
-		resetMarkers;
-		markerEnd: (self colorMarker: self headMarker);
-		markerStart: (self colorMarker: self tailMarker).
-
+	self updateMarkers.
 	self roassalShape signalUpdate
+]
+
+{ #category : 'rendering' }
+OPUmlEdge >> updateRenderFromTheme [
+
+	self isRendered ifFalse: [ ^ self ].
+	OPRSTheme use: self diagramTheme during: [
+			super updateRenderFromTheme.
+			self updateMarkers.
+			self roassalShape signalUpdate ]
+]
+
+{ #category : 'initialization' }
+OPUmlEdge >> updateRoassalShapeColorFromStyles [
+
+	OPRSTheme use: self diagramTheme during: [ self roassalShape color: self renderedColor ]
 ]

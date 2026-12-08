@@ -19,7 +19,7 @@ OPUmlCompartmentableShape >> addSeparator [
 
 	| newSeparator |
 	newSeparator := RSPolyline new.
-	newSeparator color: Color black.
+	newSeparator color: self separatorColor.
 	self roassalShape canvas add: newSeparator.
 	separators add: newSeparator
 ]
@@ -134,10 +134,23 @@ OPUmlCompartmentableShape >> selectableInteraction [
 	^ OPRSSelectable highlightBorderColorBlue
 ]
 
+{ #category : 'rendering' }
+OPUmlCompartmentableShape >> separatorColor [
+
+	^ self diagramTheme inkColor
+]
+
 { #category : 'accessing' }
 OPUmlCompartmentableShape >> separators [
 
 	^ separators
+]
+
+{ #category : 'rendering' }
+OPUmlCompartmentableShape >> updateOwnRenderFromStyles [
+
+	super updateOwnRenderFromStyles.
+	self updateSeparatorsColor
 ]
 
 { #category : 'roassal' }
@@ -166,4 +179,12 @@ OPUmlCompartmentableShape >> updateSeparators [
 		self addSeparator ].
 	[ self separators size > renderedCompartmentsCount ] whileTrue: [
 		self removeSeparator ]
+]
+
+{ #category : 'rendering' }
+OPUmlCompartmentableShape >> updateSeparatorsColor [
+
+	| color |
+	color := self separatorColor.
+	separators do: [ :each | each color: color ]
 ]

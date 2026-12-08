@@ -4,7 +4,7 @@ A bounded shape representing a UML Package, rendered as a tabbed folder containe
 Class {
 	#name : 'OPUmlPackageShape',
 	#superclass : 'OPBoundNode',
-	#traits : 'OPTColoredAsFill @ {#updateBasicRoassalShapeColorFromStyles->#updateRoassalShapeColorFromStyles} + OPTUmlPackageableShape',
+	#traits : 'OPTColoredAsFill + OPTUmlPackageableShape',
 	#classTraits : 'OPTColoredAsFill classTrait + OPTUmlPackageableShape classTrait',
 	#instVars : [
 		'nameLabel',
@@ -107,8 +107,8 @@ OPUmlPackageShape >> renderBasicShape [
 	^ RSBox new
 		  width: self minWidth * 2;
 		  height: self minHeight * 2;
-		  color: self fillColor;
-		  borderColor: Color black;
+		  color: self renderedFillColor;
+		  borderColor: self diagramTheme inkColor;
 		  yourself
 ]
 
@@ -118,18 +118,18 @@ OPUmlPackageShape >> renderShapeDetails [
 	ear := RSBox new
 		       width: 35;
 		       height: 15;
-		       color: self roassalShape color;
-		       borderColor: self roassalShape borderColor;
+		       color: self renderedFillColor;
+		       borderColor: self diagramTheme inkColor;
 		       model: self;
 		       yourself.
 	self canvas add: ear.
 	nameLabel := RSLabel new
-		             color: Color black;
+		             color: self diagramTheme textColor;
 		             model: self;
 		             yourself.
 	stereotypeLabel := RSLabel new
 		                   height: nameLabel height - 2;
-		                   color: Color black;
+		                   color: self diagramTheme textColor;
 		                   model: self;
 		                   yourself.
 	self canvas add: nameLabel.
@@ -149,10 +149,10 @@ OPUmlPackageShape >> renderShapeDetails [
 	nameLabel
 		when: RSExtentChangedEvent
 		do: [ :event |
-			self roassalShape width: {
-					self width.
-					self minWidth.
-					(nameLabel width + self padding) } max ]
+				self roassalShape width: {
+						self width.
+						self minWidth.
+						(nameLabel width + self padding) } max ]
 		for: self
 ]
 
@@ -190,6 +190,16 @@ OPUmlPackageShape >> updateRenderFromModel [
 { #category : 'initialization' }
 OPUmlPackageShape >> updateRoassalShapeColorFromStyles [
 
-	self updateBasicRoassalShapeColorFromStyles.
-	ear color: self color
+	| renderedFill inkColor textColor |
+	renderedFill := self renderedFillColor.
+	inkColor := self diagramTheme inkColor.
+	textColor := self diagramTheme textColor.
+	self roassalShape
+		color: renderedFill;
+		borderColor: inkColor.
+	ear
+		color: renderedFill;
+		borderColor: inkColor.
+	nameLabel color: textColor.
+	stereotypeLabel color: textColor
 ]

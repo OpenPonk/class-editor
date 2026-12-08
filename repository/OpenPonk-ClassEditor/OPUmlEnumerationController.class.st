@@ -34,15 +34,16 @@ OPUmlEnumerationController >> createAdornmentsBy: builder [
 
 { #category : 'adornments' }
 OPUmlEnumerationController >> createLiteralAdornmentBy: builder [
-	builder addIconForm: OPUmlIcons literalIcon action: [
-		| literalCreationTool |
-		literalCreationTool := OPNodeCreationTool new
-			palette: self diagramController editor palette;
-			factory: [ OPUmlEnumerationLiteralController new ].
-		self diagramController editor palette selectTool: literalCreationTool.
-		literalCreationTool whenCreated: [ :literalCtrl |
-			literalCtrl modelChanged.
-			literalCtrl diagramController ifNotNil: [ :targetDiagramCtrl |
-				targetDiagramCtrl form ifNotNil: [ :form | form focusFirstInput ] ] ].
-		literalCreationTool selectedControllers: { self } ]
+
+	builder addIconShape: OPUmlRoassalIconFactory literalAdornmentIcon action: [
+			| literalCreationTool |
+			literalCreationTool := OPNodeCreationTool new
+				                       palette: self diagramController editor palette;
+				                       factory: [ OPUmlEnumerationLiteralController new ].
+			self diagramController editor palette selectTool: literalCreationTool.
+			literalCreationTool whenCreated: [ :literalCtrl |
+					literalCtrl modelChanged.
+					literalCtrl diagramController ifNotNil: [ :targetDiagramCtrl |
+						targetDiagramCtrl form ifNotNil: [ :form | form focusFirstInput ] ] ].
+			literalCreationTool selectedControllers: { self } ]
 ]

@@ -12,7 +12,7 @@ Class {
 { #category : 'accessing - icons' }
 OPUmlIcons class >> attributeIcon [
 
-	^ Form fromBinaryStream: self attributeIconContents base64Decoded asByteArray readStream
+	^ self iconAt: #attributeIcon fromContents: self attributeIconContents
 ]
 
 { #category : 'private - contents' }
@@ -30,7 +30,7 @@ jpK+vSNcNSBaH2BMZVwXasGNxGvB/+f4BO9vTXGCt0WuAAAAAElFTkSuQmCC'
 { #category : 'accessing - icons' }
 OPUmlIcons class >> classIcon [
 
-	^ Form fromBinaryStream: self classIconContents base64Decoded asByteArray readStream
+	^ self iconAt: #classIcon fromContents: self classIconContents
 ]
 
 { #category : 'private - contents' }
@@ -46,7 +46,7 @@ SUVORK5CYII='
 { #category : 'accessing - icons' }
 OPUmlIcons class >> constraintIcon [
 
-	^ Form fromBinaryStream: self constraintIconContents base64Decoded asByteArray readStream
+	^ self iconAt: #constraintIcon fromContents: self constraintIconContents
 ]
 
 { #category : 'private - contents' }
@@ -64,7 +64,7 @@ GBNg6HNdHq1soaQfdB8DRIfkc40RAyAH9kAGjOZdeykFAOgvdUNBu4BdrWA5vbOP3+r8jw7O
 { #category : 'accessing - icons' }
 OPUmlIcons class >> dataTypeIcon [
 
-	^ Form fromBinaryStream: self dataTypeIconContents base64Decoded asByteArray readStream
+	^ self iconAt: #dataTypeIcon fromContents: self dataTypeIconContents
 ]
 
 { #category : 'private - contents' }
@@ -82,7 +82,7 @@ WLmDLPCG2fw14POLY4lJG+DHDjAfZeVrQw/x/B64WrYkZq2AFDVclZQKHTbV13MHDuRdr9GB
 { #category : 'accessing - icons' }
 OPUmlIcons class >> directedAssociationIcon [
 
-	^ Form fromBinaryStream: self directedAssociationIconContents base64Decoded asByteArray readStream
+	^ self iconAt: #directedAssociationIcon fromContents: self directedAssociationIconContents
 ]
 
 { #category : 'private - contents' }
@@ -100,7 +100,7 @@ a89/n/8MDMd2ejC+g4ntcWX8+P8/w1HPPf8D8BrgsP8/z38GBpvtLowb0OV2ujJuZWBgsHDY
 { #category : 'accessing - icons' }
 OPUmlIcons class >> enumIcon [
 
-	^ Form fromBinaryStream: self enumIconContents base64Decoded asByteArray readStream
+	^ self iconAt: #enumIcon fromContents: self enumIconContents
 ]
 
 { #category : 'private - contents' }
@@ -117,7 +117,7 @@ BdKv4+3kBmsPLbxzYn3TAAAAAElFTkSuQmCC'
 { #category : 'accessing - icons' }
 OPUmlIcons class >> extensionIcon [
 
-	^ Form fromBinaryStream: self extensionIconContents base64Decoded asByteArray readStream
+	^ self iconAt: #extensionIcon fromContents: self extensionIconContents
 ]
 
 { #category : 'private - contents' }
@@ -135,7 +135,7 @@ hsjryAAAAABJRU5ErkJggg=='
 { #category : 'accessing - icons' }
 OPUmlIcons class >> generalizationIcon [
 
-	^ Form fromBinaryStream: self generalizationIconContents base64Decoded asByteArray readStream
+	^ self iconAt: #generalizationIcon fromContents: self generalizationIconContents
 ]
 
 { #category : 'private - contents' }
@@ -153,7 +153,7 @@ qdH/A6qvXDcjgEUcyrP6cQJ5Vu0kDPi13gDJkkfqaimOAQAAAABJRU5ErkJggg=='
 { #category : 'accessing - icons' }
 OPUmlIcons class >> literalIcon [
 
-	^ Form fromBinaryStream: self literalIconContents base64Decoded asByteArray readStream
+	^ self iconAt: #literalIcon fromContents: self literalIconContents
 ]
 
 { #category : 'private - contents' }
@@ -169,7 +169,7 @@ rkJggg=='
 { #category : 'accessing - icons' }
 OPUmlIcons class >> operationIcon [
 
-	^ Form fromBinaryStream: self operationIconContents base64Decoded asByteArray readStream
+	^ self iconAt: #operationIcon fromContents: self operationIconContents
 ]
 
 { #category : 'private - contents' }
@@ -187,7 +187,7 @@ ywRugAIwYGQw8Rdy20oAPz8xVlKAdYT3A3nd1v3bfAO26kn9hYnb5AAAAABJRU5ErkJggg=='
 { #category : 'accessing - icons' }
 OPUmlIcons class >> packageIcon [
 
-	^ Form fromBinaryStream: self packageIconContents base64Decoded asByteArray readStream
+	^ self iconAt: #packageIcon fromContents: self packageIconContents
 ]
 
 { #category : 'private - contents' }
@@ -203,7 +203,7 @@ PnSaAAAAAElFTkSuQmCC'
 { #category : 'accessing - icons' }
 OPUmlIcons class >> profileIcon [
 
-	^ Form fromBinaryStream: self profileIconContents base64Decoded asByteArray readStream
+	^ self iconAt: #profileIcon fromContents: self profileIconContents
 ]
 
 { #category : 'private - contents' }
@@ -222,7 +222,7 @@ IAVTLBHKBMOoFiEemG1piTouG9cw9lLESxHXMO64bEpLFA/M9hwCx0v61tuJu98AFfxLv1IF
 { #category : 'accessing - icons' }
 OPUmlIcons class >> stereotypeIcon [
 
-	^ Form fromBinaryStream: self stereotypeIconContents base64Decoded asByteArray readStream
+	^ self iconAt: #stereotypeIcon fromContents: self stereotypeIconContents
 ]
 
 { #category : 'private - contents' }

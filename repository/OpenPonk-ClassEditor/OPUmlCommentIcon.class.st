@@ -16,6 +16,18 @@ OPUmlCommentIcon >> bottomPadding [
 ]
 
 { #category : 'rendering' }
+OPUmlCommentIcon >> defaultBorderColor [
+
+	^ Color fromHexString: '54A3CB'
+]
+
+{ #category : 'rendering' }
+OPUmlCommentIcon >> defaultFillColor [
+
+	^ Color fromHexString: 'B4D6E9'
+]
+
+{ #category : 'rendering' }
 OPUmlCommentIcon >> extentToFitContents [
 
 	^ self extent
@@ -25,13 +37,9 @@ OPUmlCommentIcon >> extentToFitContents [
 { #category : 'rendering' }
 OPUmlCommentIcon >> renderBasicShape [
 
-	| iconGroup |
-	iconGroup := self iconFormSetNamed: #announcement.
-
-	^ RSBitmap new
-		  form: (iconGroup asFormAtScale: 2);
-		  extent: iconGroup extent;
-		  yourself
+	^ OPUmlRoassalIconFactory
+		  commentBubbleFillColor: (self diagramTheme adaptFillColor: self defaultFillColor)
+		  borderColor: (self diagramTheme adaptStrokeColor: self defaultBorderColor)
 ]
 
 { #category : 'rendering' }
@@ -44,6 +52,16 @@ OPUmlCommentIcon >> rightPadding [
 OPUmlCommentIcon >> topPadding [
 
 	^ 2
+]
+
+{ #category : 'rendering' }
+OPUmlCommentIcon >> updateOwnRenderFromStyles [
+
+	OPUmlRoassalIconFactory
+		updateCommentBubble: self roassalShape
+		fillColor: (self diagramTheme adaptFillColor: self defaultFillColor)
+		borderColor: (self diagramTheme adaptStrokeColor: self defaultBorderColor).
+	self roassalShape signalUpdate
 ]
 
 { #category : 'geometry' }

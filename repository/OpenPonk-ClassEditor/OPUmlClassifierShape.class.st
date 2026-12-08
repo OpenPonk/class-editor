@@ -99,6 +99,12 @@ OPUmlClassifierShape >> selectableInteraction [
 	^ selectableInteraction
 ]
 
+{ #category : 'rendering' }
+OPUmlClassifierShape >> separatorColor [
+
+	^ self renderedBorderColor
+]
+
 { #category : 'accessing' }
 OPUmlClassifierShape >> stereotypeLabel [
 	^ stereotypeLabel

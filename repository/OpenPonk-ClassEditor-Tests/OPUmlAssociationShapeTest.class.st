@@ -339,7 +339,7 @@ OPUmlAssociationShapeTest >> testDerivationRendersDashedLineCenteredDotAndSwapsA
 		description: 'Derivation must render a filled dot marker at the association end'.
 	self assert: derivationShape roassalShape markerEnd shape class equals: RSCircle.
 	self assert: derivationShape roassalShape markerEnd offset equals: 0.
-	self assert: derivationShape roassalShape markerEnd shape color equals: Color black.
+	self assert: derivationShape roassalShape markerEnd shape color equals: derivationShape renderedStrokeColor.
 	self assert: derivationShape roassalShape markerStart identicalTo: nil.
 
 	controlPointsInteraction := derivationShape roassalShape propertyAt: OPRSDraggableControlPoints.

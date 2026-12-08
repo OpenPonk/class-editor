@@ -50,38 +50,39 @@ OPUmlClassController >> createAdornmentsBy: builder [
 { #category : 'figures' }
 OPUmlClassController >> createAssociationAdornmentBy: builder [
 
-	builder addIconForm: OPUmlIcons directedAssociationIcon action: [
-		| tool |
-		tool := OPConnectionCreationTool new
-			        palette: self diagramController editor palette;
-			        factory: [ OPUmlAssociationController new ].
-		self diagramController editor palette selectTool: tool.
-		tool selectedControllers: { self } ]
+	builder addIconShape: OPUmlRoassalIconFactory directedAssociationAdornmentIcon action: [
+			| tool |
+			tool := OPConnectionCreationTool new
+				        palette: self diagramController editor palette;
+				        factory: [ OPUmlAssociationController new ].
+			self diagramController editor palette selectTool: tool.
+			tool selectedControllers: { self } ]
 ]
 
 { #category : 'adornments' }
 OPUmlClassController >> createAttributeAdornmentBy: builder [
-	builder addIconForm: OPUmlIcons attributeIcon action: [
-		| creationToolInstance |
-		creationToolInstance := OPNodeCreationTool new
-			palette: self diagramController editor palette;
-			factory: [ OPUmlAttributeController new ].
-		self diagramController editor palette selectTool: creationToolInstance.
-		creationToolInstance whenCreated: [ :attributeCtrl |
-			attributeCtrl modelChanged.
-			attributeCtrl diagramController ifNotNil: [ :owningDiagramCtrl |
-				owningDiagramCtrl form ifNotNil: [ :form | form focusFirstInput ] ] ].
-		creationToolInstance selectedControllers: { self } ]
+
+	builder addIconShape: OPUmlRoassalIconFactory attributeAdornmentIcon action: [
+			| creationToolInstance |
+			creationToolInstance := OPNodeCreationTool new
+				                        palette: self diagramController editor palette;
+				                        factory: [ OPUmlAttributeController new ].
+			self diagramController editor palette selectTool: creationToolInstance.
+			creationToolInstance whenCreated: [ :attributeCtrl |
+					attributeCtrl modelChanged.
+					attributeCtrl diagramController ifNotNil: [ :owningDiagramCtrl |
+						owningDiagramCtrl form ifNotNil: [ :form | form focusFirstInput ] ] ].
+			creationToolInstance selectedControllers: { self } ]
 ]
 
 { #category : 'figures' }
 OPUmlClassController >> createGeneralizationAdornmentBy: builder [
 
-	builder addIconForm: OPUmlIcons generalizationIcon action: [
-		| tool |
-		tool := OPConnectionCreationTool new
-			        palette: self diagramController editor palette;
-			        factory: [ OPUmlGeneralizationController new ].
-		self diagramController editor palette selectTool: tool.
-		tool selectedControllers: { self } ]
+	builder addIconShape: OPUmlRoassalIconFactory generalizationAdornmentIcon action: [
+			| tool |
+			tool := OPConnectionCreationTool new
+				        palette: self diagramController editor palette;
+				        factory: [ OPUmlGeneralizationController new ].
+			self diagramController editor palette selectTool: tool.
+			tool selectedControllers: { self } ]
 ]
