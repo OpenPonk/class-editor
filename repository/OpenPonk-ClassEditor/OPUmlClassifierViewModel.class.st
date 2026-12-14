@@ -41,7 +41,9 @@ OPUmlClassifierViewModel >> dependentElements [
 					(element memberEnds anySatisfy: [ :end | end type = self model or: [ end owningClass = self model ] ]) ifTrue: [
 						deps add: element ] ].
 			(element oclIsKindOf: #Generalization) ifTrue: [
-				(element general = self model or: [ element specific = self model ]) ifTrue: [ deps add: element ] ] ].
+				(element general = self model or: [ element specific = self model ]) ifTrue: [ deps add: element ] ].
+			(element oclIsKindOf: #InterfaceRealization) ifTrue: [
+				(element contract = self model or: [ element implementingClassifier = self model ]) ifTrue: [ deps add: element ] ] ].
 	^ deps asArray
 ]
 

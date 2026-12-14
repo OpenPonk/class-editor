@@ -192,6 +192,18 @@ OPUmlRoassalIconFactory class >> literalAdornmentIcon [
 ]
 
 { #category : 'building - icons' }
+OPUmlRoassalIconFactory class >> operationAdornmentIcon [
+
+	| letter |
+	letter := RSEllipse new
+		          extent: 8.4 @ 10.4;
+		          noPaint;
+		          border: (self adornmentBorderWidth: 1.8);
+		          yourself.
+	^ self compositeWith: { letter } extent: 16 @ 16
+]
+
+{ #category : 'building - icons' }
 OPUmlRoassalIconFactory class >> updateCommentBubble: aComposite fillColor: aFillColor borderColor: aBorderColor [
 
 	aComposite propertyAt: #commentBubble ifPresent: [ :bubble |

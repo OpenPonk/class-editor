@@ -32,7 +32,8 @@ OPUmlIconsTest >> testAllIconsAreCachedPerThemeAndVisibleInDarkMode [
 
 	| selectors |
 	selectors := OPUmlIcons iconSelectors.
-	self assert: selectors size equals: 13.
+	self assert: selectors size equals: 15.
+	self assertCollection: selectors includesAll: #( #interfaceIcon #interfaceRealizationIcon ).
 	[
 		OPDiagramTheme use: OPDiagramTheme light during: [
 				OPUmlIcons resetIcons.

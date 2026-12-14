@@ -41,17 +41,15 @@ OPUmlModelSerializer >> materializeModelFrom: aStream [
 { #category : 'serialize/materialize' }
 OPUmlModelSerializer >> serializeModel: aModel [
 
-	self
-		assert: (aModel name isNotNil and: [ aModel name isNotEmpty ])
-		description: 'Model name is mandatory'.
-	aModel packagedElements
-		select: [ :each | each oclIsKindOf: 'Class' ]
-		thenDo: [ :each | 
-			self
-				assert: (each name isNotNil and: [ each name isNotEmpty ])
-				description:
-					each umlClassName , ' name is mandatory (' , each umlClassName
-					, ' id ' , each uuid asString , ')' ].
+	self assert: (aModel name isNotNil and: [ aModel name isNotEmpty ]) description: 'Model name is mandatory'.
+	aModel packagedElements select: [ :each | (each oclIsKindOf: 'Class') or: [ each oclIsKindOf: 'Interface' ] ] thenDo: [ :each |
+			self assert: (each name isNotNil and: [ each name isNotEmpty ]) description: (String streamContents: [ :stream |
+						 stream << each umlClassName.
+						 stream << ' name is mandatory ('.
+						 stream << each umlClassName.
+						 stream << ' id '.
+						 stream << each uuid asString.
+						 stream << ')' ]) ].
 	^ OPUMLXMIWriter toString: aModel
 ]
 

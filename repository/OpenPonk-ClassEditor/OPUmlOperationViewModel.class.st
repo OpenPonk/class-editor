@@ -52,8 +52,8 @@ OPUmlOperationViewModel >> validate [
 
 	super validate.
 	self model ifNil: [ ^ self ].
-	self model owningClass ifNotNil: [ ^ self ].
+	(self model owningClass isNotNil or: [ self model interface isNotNil ]) ifTrue: [ ^ self ].
 	OPModelInvalid signal: (String streamContents: [ :s |
-			 self model printOn: s.
-			 s << ' has no owning class' ])
+				 s print: self model.
+				 s << ' has no owning classifier' ])
 ]

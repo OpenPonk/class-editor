@@ -20,37 +20,33 @@ OPUmlRelationshipControllerTest >> allElements [
 	^ self allElementsOf: diagramController model
 ]
 
-{ #category : 'as yet unclassified' }
+{ #category : 'accessing' }
 OPUmlRelationshipControllerTest >> allElementsOf: aPackage [
+
 	| elements |
 	elements := Set withAll: aPackage packagedElements.
-	aPackage packagedElements
-		select: [ :each | each oclIsKindOf: #Package ]
-		thenDo: [ :each |
+	aPackage packagedElements select: [ :each | each oclIsKindOf: #Package ] thenDo: [ :each |
 			elements addAll: (self allElementsOf: each).
 			each packageImports do: [ :import |
-				elements add: import importedPackage.
-				elements add: import ] ].
+					elements add: import importedPackage.
+					elements add: import ] ].
 	aPackage packagedElements
-		select: [ :each |
-			(each isKindOf: OPUMLClass) | (each isKindOf: OPUMLStereotype) ]
+		select: [ :each | (each isKindOf: OPUMLClass) or: [ (each isKindOf: OPUMLStereotype) or: [ each isKindOf: OPUMLInterface ] ] ]
 		thenDo: [ :each |
-			each generalizations do: [ :gen |
-				elements add: gen general.
-				elements add: gen ].
-			(each ownedAttributes select: [ :attr |
-				 attr isKindOf: OPUMLProperty ]) do: [ :attr |
-				elements add: attr.
-				attr association ifNotNil: [ elements add: attr association ] ].
-			(each ownedOperations select: [ :op | op isKindOf: OPUMLOperation ])
-				do: [ :op | elements add: op ] ].
-	aPackage packagedElements
-		select: [ :each | each isKindOf: OPUMLStereotype ]
-		thenDo: [ :each |
+				each generalizations do: [ :gen |
+						elements add: gen general.
+						elements add: gen ].
+				(each isKindOf: OPUMLClass) ifTrue: [
+						each interfaceRealizations do: [ :realization |
+								elements add: realization contract.
+								elements add: realization ] ].
+				each ownedAttributes select: [ :attr | attr isKindOf: OPUMLProperty ] thenDo: [ :attr |
+						elements add: attr.
+						attr association ifNotNil: [ elements add: attr association ] ].
+				each ownedOperations select: [ :op | op isKindOf: OPUMLOperation ] thenDo: [ :op | elements add: op ] ].
+	aPackage packagedElements select: [ :each | each isKindOf: OPUMLStereotype ] thenDo: [ :each |
 			each ownedAttributes
-				select: [ :attr |
-					attr association isNotNil and: [
-						attr association isKindOf: OPUMLExtension ] ]
+				select: [ :attr | attr association isNotNil and: [ attr association isKindOf: OPUMLExtension ] ]
 				thenDo: [ :attr | elements add: attr association ] ].
 	^ elements
 ]

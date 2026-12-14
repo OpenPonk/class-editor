@@ -151,6 +151,30 @@ qdH/A6qvXDcjgEUcyrP6cQJ5Vu0kDPi13gDJkkfqaimOAQAAAABJRU5ErkJggg=='
 ]
 
 { #category : 'accessing - icons' }
+OPUmlIcons class >> interfaceIcon [
+
+	^ self iconAt: #interfaceIcon fromContents: self interfaceIconContents
+]
+
+{ #category : 'private - contents' }
+OPUmlIcons class >> interfaceIconContents [
+
+	^ 'iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAALklEQVR4XmMYHMBr7///5GAUA8ixlLYG4HQuKS7ApXmkGECVQKRvOqAoKQ8oAABY6MFBOBg/XQAAAABJRU5ErkJggg=='
+]
+
+{ #category : 'accessing - icons' }
+OPUmlIcons class >> interfaceRealizationIcon [
+
+	^ self iconAt: #interfaceRealizationIcon fromContents: self interfaceRealizationIconContents
+]
+
+{ #category : 'private - contents' }
+OPUmlIcons class >> interfaceRealizationIconContents [
+
+	^ 'iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAO0lEQVR4XmMYGsBr7///IEyRZrINQdZEsgHYNBBtCC4nE+0VdL9THBYDF41UMYA+XsAWwiSFPMUGkAsAZQR+08m1EnUAAAAASUVORK5CYII='
+]
+
+{ #category : 'accessing - icons' }
 OPUmlIcons class >> literalIcon [
 
 	^ self iconAt: #literalIcon fromContents: self literalIconContents

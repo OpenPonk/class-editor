@@ -144,6 +144,49 @@ OPUmlExamples class >> exampleGeneralizationSets [
 ]
 
 { #category : 'examples' }
+OPUmlExamples class >> exampleInterfaces [
+
+	<script: 'self exampleInterfaces inspect'>
+	| model serializable printable document serializeOperation printOperation formatAttribute titleAttribute documentPrintOperation |
+	model := self emptyModel.
+	model name: 'Interfaces'.
+
+	serializable := OPUMLInterface new name: 'Serializable'.
+	serializeOperation := OPUMLOperation new name: 'serialize'.
+	serializable ownedOperations add: serializeOperation.
+
+	printable := OPUMLInterface new name: 'Printable'.
+	formatAttribute := OPUMLProperty new
+		                   name: 'format';
+		                   type: (OPUMLXMISpecsStorage primitiveTypeNamed: 'String');
+		                   yourself.
+	printOperation := OPUMLOperation new name: 'print'.
+	printable ownedAttributes add: formatAttribute.
+	printable ownedOperations add: printOperation.
+	OPUMLGeneralization new
+		general: serializable;
+		specific: printable.
+
+	document := OPUMLClass new name: 'Document'.
+	titleAttribute := OPUMLProperty new
+		                  name: 'title';
+		                  type: (OPUMLXMISpecsStorage primitiveTypeNamed: 'String');
+		                  yourself.
+	documentPrintOperation := OPUMLOperation new name: 'print'.
+	document ownedAttributes add: titleAttribute.
+	document ownedOperations add: documentPrintOperation.
+	OPUMLInterfaceRealization new
+		implementingClassifier: document;
+		contract: printable.
+
+	model packagedElements
+		add: serializable;
+		add: printable;
+		add: document.
+	^ model
+]
+
+{ #category : 'examples' }
 OPUmlExamples class >> examplePackageArchitecture [
 	<script: 'self examplePackageArchitecture inspect'>
 	| rootPackage clientPackage typesPackage securityProfile statusEnumeration activeLiteral pendingLiteral typesImport profileImport |

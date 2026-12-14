@@ -22,20 +22,21 @@ OPUmlClassController class >> viewModelClass [
 
 { #category : 'connecting' }
 OPUmlClassController >> canBeSourceFor: aController [
-	^ (aController isKindOf: OPUmlGeneralizationController)
-		| (super canBeSourceFor: aController)
-		| (aController isKindOf: OPUmlExtensionController)
+
+	^ (aController isKindOf: OPUmlGeneralizationController) or: [
+			  (aController isKindOf: OPUmlInterfaceRealizationController) or: [
+				  (super canBeSourceFor: aController) or: [ aController isKindOf: OPUmlExtensionController ] ] ]
 ]
 
 { #category : 'connecting' }
 OPUmlClassController >> canBeTargetFor: aController [
 
 	^ (aController isKindOf: OPUmlAttributeController) or: [
-		  (aController isKindOf: OPUmlOperationController) or: [
-			  (aController isKindOf: OPUmlAssociationController) or: [
-				  (aController isKindOf: OPUmlExtensionController) or: [
-					  (aController isKindOf: OPUmlGeneralizationController) and: [
-						  aController source ~= self ] ] ] ] ]
+			  (aController isKindOf: OPUmlOperationController) or: [
+					  (aController isKindOf: OPUmlAssociationController) or: [
+							  (aController isKindOf: OPUmlExtensionController) or: [
+									  (aController isKindOf: OPUmlGeneralizationController) and: [
+										  aController source ~= self and: [ aController source isNil or: [ aController source isKindOf: self class ] ] ] ] ] ] ]
 ]
 
 { #category : 'figures' }

@@ -67,7 +67,8 @@ OPUmlLayouter >> applyHierarchicalLayout: aLayout [
 
 { #category : 'userinterface' }
 OPUmlLayouter >> applyLayout: aThreeArgBlock [
-	| allTargetNodes snapshot activeContainers topLevelBoxes generalizations extensions linkRelationships invertedExtensionShapes filteredHierarchy filteredLinks commands |
+
+	| allTargetNodes snapshot activeContainers topLevelBoxes hierarchyEdges extensions linkRelationships invertedExtensionShapes filteredHierarchy filteredLinks commands |
 	allTargetNodes := self allRenderedNodeShapes.
 	snapshot := OPDiagramGeometrySnapshot onNodes: allTargetNodes.
 
@@ -76,51 +77,44 @@ OPUmlLayouter >> applyLayout: aThreeArgBlock [
 
 	topLevelBoxes := self topLevelNodeShapes.
 
-	generalizations := (diagramController controllers
-		select: [ :eachController |
-			(eachController respondsTo: #model) and: [
-				eachController model isNotNil and: [
-					eachController model oclIsKindOf: #Generalization ] ] ]
-		thenCollect: #roassalShape) asGroup.
+	hierarchyEdges := (diagramController controllers
+		                   select: [ :eachController |
+				                   (eachController model isKindOf: OPUMLMetaElement) and: [
+					                   (eachController model oclIsKindOf: #Generalization) or: [
+						                   eachController model oclIsKindOf: #InterfaceRealization ] ] ]
+		                   thenCollect: #roassalShape) asGroup.
 
 	extensions := (diagramController controllers
-		select: [ :eachController |
-			(eachController respondsTo: #model) and: [
-				eachController model isNotNil and: [
-					eachController model oclIsKindOf: #Extension ] ] ]
-		thenCollect: #roassalShape) asGroup.
+		               select: [ :eachController |
+		               (eachController model isKindOf: OPUMLMetaElement) and: [ eachController model oclIsKindOf: #Extension ] ]
+		               thenCollect: #roassalShape) asGroup.
 
 	linkRelationships := (diagramController controllers
-		select: [ :eachController |
-			(eachController respondsTo: #model) and: [
-				eachController model isNotNil and: [
-					(eachController model oclIsKindOf: #Relationship) and: [
-						(eachController model oclIsKindOf: #Generalization) not and: [
-							(eachController model oclIsKindOf: #Extension) not ] ] ] ] ]
-		thenCollect: #roassalShape) asGroup.
+		                      select: [ :eachController |
+				                      (eachController model isKindOf: OPUMLMetaElement) and: [
+						                      (eachController model oclIsKindOf: #Relationship) and: [
+								                      (eachController model oclIsKindOf: #Generalization) not and: [
+									                      (eachController model oclIsKindOf: #InterfaceRealization) not and: [
+										                      (eachController model oclIsKindOf: #Extension) not ] ] ] ] ]
+		                      thenCollect: #roassalShape) asGroup.
 
 	invertedExtensionShapes := extensions collect: [ :eachEdge |
-		| from to |
-		from := eachEdge from.
-		to := eachEdge to.
-		eachEdge copy
-			from: to;
-			to: from;
-			yourself ].
+			                           | from to |
+			                           from := eachEdge from.
+			                           to := eachEdge to.
+			                           eachEdge copy
+				                           from: to;
+				                           to: from;
+				                           yourself ].
 
-	filteredHierarchy := ((generalizations , invertedExtensionShapes) select: [ :eachEdge |
-		eachEdge to ~= eachEdge from and: [
-			(topLevelBoxes includes: eachEdge from) and: [
-				topLevelBoxes includes: eachEdge to ] ] ]) asGroup.
+	filteredHierarchy := (hierarchyEdges , invertedExtensionShapes select: [ :eachEdge |
+		                      eachEdge to ~= eachEdge from and: [
+			                      (topLevelBoxes includes: eachEdge from) and: [ topLevelBoxes includes: eachEdge to ] ] ]) asGroup.
 	filteredLinks := (linkRelationships select: [ :eachEdge |
-		eachEdge to ~= eachEdge from and: [
-			(topLevelBoxes includes: eachEdge from) and: [
-				topLevelBoxes includes: eachEdge to ] ] ]) asGroup.
+		                  eachEdge to ~= eachEdge from and: [
+			                  (topLevelBoxes includes: eachEdge from) and: [ topLevelBoxes includes: eachEdge to ] ] ]) asGroup.
 
-	aThreeArgBlock
-		value: topLevelBoxes
-		value: filteredHierarchy
-		value: filteredLinks.
+	aThreeArgBlock value: topLevelBoxes value: filteredHierarchy value: filteredLinks.
 
 	self unsubscribeContainers: activeContainers.
 

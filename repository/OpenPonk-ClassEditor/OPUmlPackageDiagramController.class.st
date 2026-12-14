@@ -17,10 +17,11 @@ OPUmlPackageDiagramController class >> viewModelClass [
 
 { #category : 'connecting' }
 OPUmlPackageDiagramController >> canBeTargetFor: aController [
-	^ (super canBeTargetFor: aController)
-		or: [ (aController isKindOf: OPUmlClassController)
-				or: [ (aController isKindOf: OPUmlPackageController)
-						or: [ aController isKindOf: OPUmlEnumerationController ] ] ]
+
+	^ (super canBeTargetFor: aController) or: [
+			  (aController isKindOf: OPUmlClassController) or: [
+					  (aController isKindOf: OPUmlInterfaceController) or: [
+						  (aController isKindOf: OPUmlPackageController) or: [ aController isKindOf: OPUmlEnumerationController ] ] ] ]
 ]
 
 { #category : 'accessing' }
@@ -29,9 +30,11 @@ OPUmlPackageDiagramController >> controllerFactory [
 
 	^ super controllerFactory
 		  register: OPUmlClassController forModel: OPUMLClass;
+		  register: OPUmlInterfaceController forModel: OPUMLInterface;
 		  register: OPUmlAttributeController forModel: OPUMLProperty condition: [ :property | property association isNil ];
 		  register: OPUmlOperationController forModel: OPUMLOperation;
 		  register: OPUmlGeneralizationController forModel: OPUMLGeneralization;
+		  register: OPUmlInterfaceRealizationController forModel: OPUMLInterfaceRealization;
 		  register: OPUmlAssociationController forModel: OPUMLAssociation;
 		  register: OPUmlPackageController forModel: OPUMLPackage;
 		  register: OPUmlProfileController forModel: OPUMLProfile;
@@ -64,6 +67,7 @@ OPUmlPackageDiagramController >> initializePackagePalette: aPalette [
 
 { #category : 'ui interaction' }
 OPUmlPackageDiagramController >> initializePalette: aPalette [
+
 	(aPalette newCreationEntry: [ OPUmlClassController new ])
 		label: 'Class';
 		icon: OPUmlIcons classIcon;
@@ -92,6 +96,13 @@ OPUmlPackageDiagramController >> initializePalette: aPalette [
 	(aPalette newCreationEntry: [ OPUmlEnumerationLiteralController new ])
 		label: 'Enumeration Literal';
 		icon: OPUmlIcons literalIcon.
+	aPalette newSeparator.
+	(aPalette newCreationEntry: [ OPUmlInterfaceController new ])
+		label: 'Interface';
+		icon: OPUmlIcons interfaceIcon.
+	(aPalette newConnectionCreationTool: [ OPUmlInterfaceRealizationController new ])
+		label: 'Interface Realization';
+		icon: OPUmlIcons interfaceRealizationIcon.
 	self initializeProfileModelingPalette: aPalette.
 	self initializeProfilesPalette: aPalette.
 	self initializePackagePalette: aPalette

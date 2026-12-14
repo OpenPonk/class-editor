@@ -19,6 +19,7 @@ OPUmlClassViewModel >> childrenModels [
 	^ Array streamContents: [ :stream |
 			  stream nextPutAll: self model ownedAttributes.
 			  stream nextPutAll: self model ownedOperations.
+			  stream nextPutAll: self model interfaceRealizations.
 			  stream nextPutAll: super childrenModels ]
 ]
 

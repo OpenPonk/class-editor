@@ -30,10 +30,10 @@ OPUmlPackageController >> canBeSourceFor: aController [
 { #category : 'connecting' }
 OPUmlPackageController >> canBeTargetFor: aController [
 
-	^ (aController isKindOf: OPUmlPackageImportController) or: [ 
-		  (aController isKindOf: OPUmlClassController) or: [ 
-			  (aController isKindOf: OPUmlPackageController) or: [ 
-				  aController isKindOf: OPUmlEnumerationController ] ] ]
+	^ (aController isKindOf: OPUmlPackageImportController) or: [
+			  (aController isKindOf: OPUmlClassController) or: [
+					  (aController isKindOf: OPUmlInterfaceController) or: [
+						  (aController isKindOf: OPUmlPackageController) or: [ aController isKindOf: OPUmlEnumerationController ] ] ] ]
 ]
 
 { #category : 'construction' }

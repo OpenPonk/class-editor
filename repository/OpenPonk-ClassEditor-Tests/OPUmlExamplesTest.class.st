@@ -70,3 +70,19 @@ OPUmlExamplesTest >> testExample: anExampleSelector [
 	window := OPUmlExamples perform: anExampleSelector.
 	[ self assert: window class equals: OPWorkbench ] ensure: [ window delete ]
 ]
+
+{ #category : 'tests' }
+OPUmlExamplesTest >> testExampleInterfaces [
+
+	| exampleModel interfaces classes realizations templateNames |
+	exampleModel := OPUmlExamples exampleInterfaces.
+	interfaces := exampleModel packagedElements select: [ :each | each oclIsKindOf: #Interface ].
+	classes := exampleModel packagedElements select: [ :each | each oclIsKindOf: #Class ].
+	realizations := classes flatCollect: #interfaceRealizations.
+
+	self denyEmpty: interfaces.
+	self denyEmpty: classes.
+	self denyEmpty: realizations.
+	templateNames := OPUmlClassEditorPlugin new exampleProjectTemplates collect: #name.
+	self assertCollection: templateNames includesAll: #( 'Interfaces' )
+]

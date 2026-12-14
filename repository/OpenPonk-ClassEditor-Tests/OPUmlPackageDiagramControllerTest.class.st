@@ -33,7 +33,7 @@ OPUmlPackageDiagramControllerTest >> modelClass [
 { #category : 'tests' }
 OPUmlPackageDiagramControllerTest >> testInitializePaletteCreatesExpectedFactoriesForPackageAndProfile [
 
-	| palette expectedClasses profileController profilePalette |
+	| palette expectedClasses labels enumLiteralIndex interfaceIndex realizationIndex interfaceEntry realizationEntry profileController profilePalette |
 	palette := OPPalette new.
 	controller initializePalette: palette.
 	expectedClasses := {
@@ -44,6 +44,8 @@ OPUmlPackageDiagramControllerTest >> testInitializePaletteCreatesExpectedFactori
 		                   ('Generalization' -> OPUmlGeneralizationController).
 		                   ('Enumeration' -> OPUmlEnumerationController).
 		                   ('Enumeration Literal' -> OPUmlEnumerationLiteralController).
+		                   ('Interface' -> OPUmlInterfaceController).
+		                   ('Interface Realization' -> OPUmlInterfaceRealizationController).
 		                   ('Package Import' -> OPUmlPackageImportController).
 		                   ('Package' -> OPUmlPackageController).
 		                   ('Profile' -> OPUmlProfileController) }.
@@ -52,6 +54,17 @@ OPUmlPackageDiagramControllerTest >> testInitializePaletteCreatesExpectedFactori
 			entry := palette entries detect: [ :eachEntry | eachEntry label = pair key ].
 			entry action value.
 			self assert: (palette selectedTool instVarNamed: #factory) value class identicalTo: pair value ].
+
+	labels := palette entries collect: #label.
+	enumLiteralIndex := labels indexOf: 'Enumeration Literal'.
+	interfaceIndex := labels indexOf: 'Interface'.
+	realizationIndex := labels indexOf: 'Interface Realization'.
+	self assert: interfaceIndex equals: enumLiteralIndex + 1.
+	self assert: realizationIndex equals: interfaceIndex + 1.
+	interfaceEntry := palette entries at: interfaceIndex.
+	realizationEntry := palette entries at: realizationIndex.
+	self assert: interfaceEntry shortcut identicalTo: nil.
+	self assert: realizationEntry shortcut identicalTo: nil.
 
 	profileController := OPUmlPackageDiagramController new
 		                     projectController: controller projectController;

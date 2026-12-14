@@ -143,9 +143,9 @@ OPUmlClassPropertyViewModel >> establishedTypeNames [
 	self modelRootViewModel ifNotNil: [ :rootViewModel |
 			rootModel := rootViewModel model.
 			((rootModel isKindOf: OPUMLMetaElement) and: [ rootModel oclIsKindOf: #Package ]) ifTrue: [
-					names addAll:
-						(rootModel ownedTypes
-							 select: [ :each | (each oclIsKindOf: #Class) or: [ each oclIsKindOf: #Enumeration ] ]
+					names addAll: (rootModel ownedTypes
+							 select: [ :each |
+							 (each oclIsKindOf: #Class) or: [ (each oclIsKindOf: #Enumeration) or: [ each oclIsKindOf: #Interface ] ] ]
 							 thenCollect: #name) ] ].
 	^ names
 ]

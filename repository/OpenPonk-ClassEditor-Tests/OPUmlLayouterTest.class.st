@@ -318,6 +318,50 @@ OPUmlLayouterTest >> testDefaultLayoutIsUndoable [
 ]
 
 { #category : 'tests' }
+OPUmlLayouterTest >> testInterfaceRealizationPositionedAsHierarchyEdge [
+
+	| interface implementingClassA implementingClassB realizationA realizationB layouter capturedHierarchy capturedLinks interfaceShape classAShape classBShape |
+	interface := OPUMLInterface new name: 'Printable'.
+	implementingClassA := OPUMLClass new name: 'Document'.
+	implementingClassB := OPUMLClass new name: 'Report'.
+	realizationA := OPUMLInterfaceRealization new
+		                implementingClassifier: implementingClassA;
+		                contract: interface;
+		                yourself.
+	realizationB := OPUMLInterfaceRealization new
+		                implementingClassifier: implementingClassB;
+		                contract: interface;
+		                yourself.
+	model packagedElements
+		add: interface;
+		add: implementingClassA;
+		add: implementingClassB.
+	diagramController showAllElements.
+
+	capturedHierarchy := #(  ).
+	capturedLinks := #(  ).
+	layouter := OPUmlLayouter new diagramController: diagramController.
+	layouter applyLayout: [ :boxes :hierarchy :links |
+			capturedHierarchy := hierarchy asArray.
+			capturedLinks := links asArray ].
+	self assertCollection: capturedHierarchy hasSameElements: {
+			(diagramController controllerForModel: realizationA) roassalShape.
+			(diagramController controllerForModel: realizationB) roassalShape }.
+	self assertEmpty: capturedLinks.
+
+	layouter treeLayout.
+	interfaceShape := (diagramController controllerForModel: interface) roassalShape.
+	classAShape := (diagramController controllerForModel: implementingClassA) roassalShape.
+	classBShape := (diagramController controllerForModel: implementingClassB) roassalShape.
+	self
+		assert: interfaceShape position y < classAShape position y
+		description: 'Interface must be positioned above first implementing class in tree layout'.
+	self
+		assert: interfaceShape position y < classBShape position y
+		description: 'Interface must be positioned above second implementing class in tree layout'
+]
+
+{ #category : 'tests' }
 OPUmlLayouterTest >> testMultiLevelPackageEncompassesInnerClassesAfterDefaultLayout [
 
 	| outerPackage innerPackage classA classB generalization layouter outerPackageController innerPackageController classAController classBController |
