@@ -134,7 +134,10 @@ OPUmlEndLabelsRoassalShapeCommandTest >> testCanBeExecutedInContextAndSupportsHi
 { #category : 'tests' }
 OPUmlEndLabelsRoassalShapeCommandTest >> testCommandMetadataIconsAndMenuGroup [
 
-	| activation |
+	| activation expectedExtents |
+	expectedExtents := {
+		                   (16 @ 16).
+		                   (32 @ 32) }.
 	self assert: OPUmlEndLabelsRoassalShapeCommand isAbstract description: 'Root end labels command must be abstract'.
 	self assert: OPUmlSetEndLabelsRoassalShapeCommand isAbstract description: 'Set end labels base command must be abstract'.
 	self deny: OPUmlShowEndLabelsRoassalShapeCommand isAbstract description: 'Concrete show command must not be abstract'.
@@ -154,16 +157,25 @@ OPUmlEndLabelsRoassalShapeCommandTest >> testCommandMetadataIconsAndMenuGroup [
 	self assert: OPUmlHideEndLabelsRoassalShapeCommand new basicMenuItemName equals: 'Hide all'.
 	self assert: OPUmlHideEndLabelsRoassalShapeCommand new description equals: 'Hide all association end labels'.
 	self assert: OPUmlHideEndLabelsRoassalShapeCommand new defaultMenuIconFormSet class identicalTo: FormSet.
+	self
+		assertCollection: (OPUmlHideEndLabelsRoassalShapeCommand new defaultMenuIconFormSet forms collect: #extent)
+		hasSameElements: expectedExtents.
 
 	self assert: OPUmlHideSameAsClassEndLabelsRoassalShapeCommand new basicMenuItemName equals: 'Hide same as class name'.
 	self
 		assert: OPUmlHideSameAsClassEndLabelsRoassalShapeCommand new description
 		equals: 'Hide association end labels with same text as name of its connected class'.
 	self assert: OPUmlHideSameAsClassEndLabelsRoassalShapeCommand new defaultMenuIconFormSet class identicalTo: FormSet.
+	self
+		assertCollection: (OPUmlHideSameAsClassEndLabelsRoassalShapeCommand new defaultMenuIconFormSet forms collect: #extent)
+		hasSameElements: expectedExtents.
 
 	self assert: OPUmlShowEndLabelsRoassalShapeCommand new basicMenuItemName equals: 'Show all'.
 	self assert: OPUmlShowEndLabelsRoassalShapeCommand new description equals: 'Show all association end labels'.
 	self assert: OPUmlShowEndLabelsRoassalShapeCommand new defaultMenuIconFormSet class identicalTo: FormSet.
+	self
+		assertCollection: (OPUmlShowEndLabelsRoassalShapeCommand new defaultMenuIconFormSet forms collect: #extent)
+		hasSameElements: expectedExtents.
 
 	self assert: OPUmlUnsetEndLabelsRoassalShapeCommand new basicMenuItemName equals: 'Use diagram-level setting'.
 	self

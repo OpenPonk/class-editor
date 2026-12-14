@@ -24,7 +24,7 @@ OPUmlShowEndLabelsRoassalShapeCommand >> basicMenuItemName [
 { #category : 'accessing' }
 OPUmlShowEndLabelsRoassalShapeCommand >> defaultMenuIconFormSet [
 
-	^ FormSet form: OPCoreIcons opShowLabelsIcon
+	^ OPCoreIcons formSetAt: #opShowLabelsIcon ifAbsent: [ FormSet form: OPCoreIcons opShowLabelsIcon ]
 ]
 
 { #category : 'accessing' }

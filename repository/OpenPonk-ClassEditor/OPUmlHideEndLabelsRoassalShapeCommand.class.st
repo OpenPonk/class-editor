@@ -24,7 +24,7 @@ OPUmlHideEndLabelsRoassalShapeCommand >> basicMenuItemName [
 { #category : 'accessing' }
 OPUmlHideEndLabelsRoassalShapeCommand >> defaultMenuIconFormSet [
 
-	^ FormSet form: OPCoreIcons opHideLabelsIcon
+	^ OPCoreIcons formSetAt: #opHideLabelsIcon ifAbsent: [ FormSet form: OPCoreIcons opHideLabelsIcon ]
 ]
 
 { #category : 'accessing' }

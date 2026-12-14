@@ -57,3 +57,39 @@ OPUmlIconsTest >> testAllIconsAreCachedPerThemeAndVisibleInDarkMode [
 									 stream nextPutAll: eachSelector asString.
 									 stream nextPutAll: ' must remain clearly visible in dark theme' ]) ] ] ] ensure: [ OPUmlIcons resetIcons ]
 ]
+
+{ #category : 'tests' }
+OPUmlIconsTest >> testAllIconsProvideHiDpiFormSetsAndScalingMappings [
+
+	| selectors formMapping |
+	selectors := OPUmlIcons iconSelectors.
+	self assert: selectors size equals: 15.
+	formMapping := ScalingCanvas classPool at: #FormMapping.
+	[
+		{
+			(PharoLightTheme new -> false).
+			(PharoDarkTheme new -> true) } do: [ :eachAssociation |
+				OPIconThemeAdapter useUITheme: eachAssociation key during: [
+						OPUmlIcons resetIcons.
+						selectors do: [ :eachSelector |
+								| form1x formSet form2x |
+								form1x := OPUmlIcons perform: eachSelector.
+								formSet := OPUmlIcons formSetAt: eachSelector ifAbsent: [ nil ].
+								self assert: formSet class identicalTo: FormSet.
+								self assert: form1x identicalTo: formSet asForm.
+								self assert: form1x extent equals: 16 @ 16.
+								self assertCollection: (formSet forms collect: #extent) hasSameElements: {
+										(16 @ 16).
+										(32 @ 32) }.
+								form2x := formSet asFormAtScale: 2.
+								self assert: (formMapping at: form1x ifAbsent: [ nil ]) identicalTo: form2x.
+								eachAssociation value ifTrue: [
+										self assert: (self averageOpaqueLuminanceOf: form1x) > 0.5 description: (String streamContents: [ :stream |
+													 stream nextPutAll: '1x UML icon '.
+													 stream nextPutAll: eachSelector asString.
+													 stream nextPutAll: ' must remain readable in dark theme' ]).
+										self assert: (self averageOpaqueLuminanceOf: form2x) > 0.5 description: (String streamContents: [ :stream |
+													 stream nextPutAll: '2x UML icon '.
+													 stream nextPutAll: eachSelector asString.
+													 stream nextPutAll: ' must remain readable in dark theme' ]) ] ] ] ] ] ensure: [ OPUmlIcons resetIcons ]
+]

@@ -24,7 +24,7 @@ OPUmlHideSameAsClassEndLabelsRoassalShapeCommand >> basicMenuItemName [
 { #category : 'accessing' }
 OPUmlHideSameAsClassEndLabelsRoassalShapeCommand >> defaultMenuIconFormSet [
 
-	^ FormSet form: OPCoreIcons opHideSomeLabelsIcon
+	^ OPCoreIcons formSetAt: #opHideSomeLabelsIcon ifAbsent: [ FormSet form: OPCoreIcons opHideSomeLabelsIcon ]
 ]
 
 { #category : 'accessing' }
