@@ -1,0 +1,9 @@
+{
+    "id":  "uml-class",
+    "title":  "UML Class Editor",
+    "file":  "notations/uml-class.md",
+    "pluginClass":  "OPUmlClassEditorPlugin",
+    "parent":  "notations",
+    "order":  10,
+    "description":  "Classes, attributes, operations, associations, generalizations, interfaces, enumerations, packages, and UML profiles."
+}
