@@ -10,10 +10,10 @@ The most frequent UML Class Editor tools have single-key shortcuts when the canv
 
 | Tool | Shortcut | Use |
 | --- | --- | --- |
-| **Class** | `C` | Place a class on the canvas or inside a package. |
+| **Class** | `C` | Place a class on the canvas or inside a package; configure `Is Abstract`, `Visibility`, `Stereotype`, and `Comment` in **Properties** (a commented element displays a small comment bubble icon in its bottom-right corner). |
 | **Attribute** | `A` | Click a class to add an attribute (type, multiplicity, default value, static, derived, read-only, ordered, unique). |
 | **Operation** | `O` | Click a class or interface to add an operation (abstract, static). |
-| **Association** | `S` | Connect two classifiers; configure source/target end names, multiplicities, aggregation, navigability, or switch direction in **Properties**. |
+| **Association** | `S` | Connect two classifiers; configure source/target end names, multiplicities, aggregation, navigability, visibility, derived flag, stereotype, or switch direction in **Properties**. |
 | **Generalization** | `G` | Draw an inheritance arrow from a subclass to a superclass. |
 
 Additional palette tools include **Enumeration** and **Enumeration Literal**, **Interface** and **Interface Realization**, **Package**, **Package Import**, and **Profile**. When you edit a **Profile**, the palette also provides **Stereotype** and **Extension**. When a profile is applied to a package, its concrete stereotypes appear automatically at the bottom of the palette.
