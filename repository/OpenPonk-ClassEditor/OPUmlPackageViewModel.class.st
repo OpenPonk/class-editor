@@ -76,14 +76,16 @@ OPUmlPackageViewModel >> createModelIn: aParentModel [
 { #category : 'accessing' }
 OPUmlPackageViewModel >> dependentElements [
 
-	| deps rootViewModel |
+	| dependents rootViewModel |
 	"super dependentElements correctly resolves through childrenModels down to packagedElements"
-	deps := super dependentElements asSet reject: [ :any | any oclIsKindOf: #Association ].
+	dependents := (super dependentElements reject: [ :any | any oclIsKindOf: #Association ]) asOrderedCollection.
 	rootViewModel := self modelRootViewModel.
 	(rootViewModel isKindOf: OPUmlPackageViewModel) ifTrue: [
 			rootViewModel allPackages do: [ :eachPackage |
-				deps addAll: (eachPackage packageImports select: [ :import | import importedPackage = self model ]) ] ].
-	^ deps asArray
+				dependents addAll: (eachPackage packageImports select: [ :import | import importedPackage = self model ]) ] ].
+	^ dependents
+		  removeDuplicates;
+		  asArray
 ]
 
 { #category : 'forms' }

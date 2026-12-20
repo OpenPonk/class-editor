@@ -151,6 +151,46 @@ OPUmlClassifierViewModelTest >> testEnumerationViewModelChildrenModelsIncludesLi
 ]
 
 { #category : 'tests' }
+OPUmlClassifierViewModelTest >> testRemoveClassPreservesAttributeOrderOnUndoAndDependentElementsAreOrdered [
+
+	| packageModel umlClass otherClass attributes project projectController classViewModel dependents |
+	packageModel := OPUMLPackage new
+		                name: 'Pkg';
+		                yourself.
+	umlClass := OPUMLClass new
+		            name: 'Order';
+		            yourself.
+	otherClass := OPUMLClass new
+		              name: 'Customer';
+		              yourself.
+	attributes := #( 'a' 'b' 'c' 'd' 'e' 'f' ) collect: [ :eachName |
+			              | property |
+			              property := OPUMLProperty new
+				                          name: eachName;
+				                          yourself.
+			              umlClass ownedAttributes add: property.
+			              property ].
+	packageModel packagedElements
+		add: umlClass;
+		add: otherClass.
+
+	project := OPProject named: 'UmlOrderTest'.
+	project addModel: packageModel.
+	projectController := OPProjectController forProject: project.
+	classViewModel := projectController viewModelRegistry viewModelFor: umlClass.
+
+	dependents := classViewModel dependentElements.
+	self assert: dependents isSequenceable description: 'Classifier dependentElements must be sequenceable'.
+	self assert: dependents asArray equals: attributes.
+
+	projectController undoManager inTransaction: [
+		projectController undoManager execute: (OPRemoveModelElementCommand model: umlClass projectController: projectController) ].
+	projectController undoManager undo.
+
+	self assert: (umlClass ownedAttributes collect: #name as: Array) equals: #( 'a' 'b' 'c' 'd' 'e' 'f' )
+]
+
+{ #category : 'tests' }
 OPUmlClassifierViewModelTest >> testStereotypeViewModelChildrenModelsIncludesAttributesOperationsAndGeneralizations [
 
 	| stereotype superStereotype attribute operation generalization stereotypeViewModel children |

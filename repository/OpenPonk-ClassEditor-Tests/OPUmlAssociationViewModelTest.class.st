@@ -171,6 +171,72 @@ OPUmlAssociationViewModelTest >> testDependentElementsIncludesAssociationsRefere
 ]
 
 { #category : 'tests' }
+OPUmlAssociationViewModelTest >> testDependentElementsPreservesMemberEndAndReferencingAssociationOrder [
+
+	| packageModel classA classB mainAssociation end1 end2 referencingAssociations testProject testProjectController associationViewModel dependents |
+	packageModel := OPUMLPackage new
+		                name: 'Pkg';
+		                yourself.
+	classA := OPUMLClass new
+		          name: 'A';
+		          yourself.
+	classB := OPUMLClass new
+		          name: 'B';
+		          yourself.
+	end1 := OPUMLProperty new
+		        name: 'endA';
+		        type: classB;
+		        owningClass: classA;
+		        yourself.
+	end2 := OPUMLProperty new
+		        name: 'endB';
+		        type: classA;
+		        owningClass: classB;
+		        yourself.
+	mainAssociation := OPUMLAssociation new
+		                   name: 'MainAssoc';
+		                   yourself.
+	mainAssociation memberEnds
+		add: end1;
+		add: end2.
+	packageModel packagedElements
+		add: classA;
+		add: classB;
+		add: mainAssociation.
+
+	referencingAssociations := (1 to: 4) collect: [ :eachIndex |
+			                           | refAssoc refEnd1 refEnd2 |
+			                           refAssoc := OPUMLAssociation new
+				                                       name: 'Ref' , eachIndex asString;
+				                                       yourself.
+			                           refEnd1 := OPUMLProperty new
+				                                      type: mainAssociation;
+				                                      yourself.
+			                           refEnd2 := OPUMLProperty new
+				                                      type: classA;
+				                                      yourself.
+			                           refAssoc ownedEnds
+				                           add: refEnd1;
+				                           add: refEnd2.
+			                           refAssoc memberEnds
+				                           add: refEnd1;
+				                           add: refEnd2.
+			                           packageModel packagedElements add: refAssoc.
+			                           refAssoc ].
+
+	testProject := OPProject named: 'UmlAssocOrderTest'.
+	testProject addModel: packageModel.
+	testProjectController := OPProjectController forProject: testProject.
+	associationViewModel := testProjectController viewModelRegistry viewModelFor: mainAssociation.
+
+	dependents := associationViewModel dependentElements.
+	self assert: dependents isSequenceable description: 'Association dependentElements must be sequenceable'.
+	self assert: dependents asArray equals: {
+			end1.
+			end2 } , referencingAssociations
+]
+
+{ #category : 'tests' }
 OPUmlAssociationViewModelTest >> testDescriptionIsNavigableWriteUpdatesNavigability [
 	"Verifies that descriptionIsNavigable writes navigability directly to the view model without calling #viewModel."
 

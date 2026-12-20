@@ -145,6 +145,44 @@ OPUmlPackageViewModelTest >> testDependentElementsIncludesImportsFromSiblingProf
 ]
 
 { #category : 'tests' }
+OPUmlPackageViewModelTest >> testDependentElementsPreservesPackagedElementOrder [
+
+	| rootPackage targetPackage siblingPackage classes importModel testProject testProjectController targetViewModel dependents |
+	rootPackage := OPUMLPackage new
+		               name: 'Root';
+		               yourself.
+	targetPackage := OPUMLPackage new
+		                 name: 'Target';
+		                 yourself.
+	siblingPackage := OPUMLPackage new
+		                  name: 'Sibling';
+		                  yourself.
+	classes := #( 'C1' 'C2' 'C3' 'C4' 'C5' 'C6' ) collect: [ :eachName |
+			           | umlClass |
+			           umlClass := OPUMLClass new
+				                       name: eachName;
+				                       yourself.
+			           targetPackage packagedElements add: umlClass.
+			           umlClass ].
+	importModel := OPUMLPackageImport new
+		               importedPackage: targetPackage;
+		               yourself.
+	siblingPackage packageImports add: importModel.
+	rootPackage packagedElements
+		add: targetPackage;
+		add: siblingPackage.
+
+	testProject := OPProject named: 'UmlPackageOrderTest'.
+	testProject addModel: rootPackage.
+	testProjectController := OPProjectController forProject: testProject.
+	targetViewModel := testProjectController viewModelRegistry viewModelFor: targetPackage.
+
+	dependents := targetViewModel dependentElements.
+	self assert: dependents isSequenceable description: 'Package dependentElements must be sequenceable'.
+	self assert: dependents asArray equals: classes , { importModel }
+]
+
+{ #category : 'tests' }
 OPUmlPackageViewModelTest >> testDescriptionAppliedProfilesDoesNotDuplicateExistingApplication [
 
 	| profile description |

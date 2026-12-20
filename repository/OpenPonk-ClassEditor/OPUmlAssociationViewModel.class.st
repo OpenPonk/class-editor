@@ -55,12 +55,14 @@ OPUmlAssociationViewModel >> creationPriority [
 OPUmlAssociationViewModel >> dependentElements [
 
 	| dependents |
-	dependents := (self model memberEnds select: [ :each | each owningClass isNotNil ]) asSet.
+	dependents := (self model memberEnds select: [ :each | each owningClass isNotNil ]) asOrderedCollection.
 	self allOwnedElementsInModelDo: [ :element |
 			((element oclIsKindOf: #Association) and: [
 				 element ~= self model and: [ element memberEnds anySatisfy: [ :end | end type = self model ] ] ]) ifTrue: [
 				dependents add: element ] ].
-	^ dependents asArray
+	^ dependents
+		  removeDuplicates;
+		  asArray
 ]
 
 { #category : 'accessing' }
