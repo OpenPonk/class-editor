@@ -90,21 +90,18 @@ OPUmlEdge >> updateMarkers [
 ]
 
 { #category : 'rendering' }
+OPUmlEdge >> updateOwnRenderFromTheme [
+
+	super updateOwnRenderFromTheme.
+	self updateMarkers
+]
+
+{ #category : 'rendering' }
 OPUmlEdge >> updateRenderFromModel [
 
 	super updateRenderFromModel.
 	self updateMarkers.
 	self roassalShape signalUpdate
-]
-
-{ #category : 'rendering' }
-OPUmlEdge >> updateRenderFromTheme [
-
-	self isRendered ifFalse: [ ^ self ].
-	OPRSTheme use: self diagramTheme during: [
-			super updateRenderFromTheme.
-			self updateMarkers.
-			self roassalShape signalUpdate ]
 ]
 
 { #category : 'initialization' }

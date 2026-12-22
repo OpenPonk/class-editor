@@ -30,11 +30,8 @@ OPUmlInterfaceRealizationShape >> renderBasicShape [
 ]
 
 { #category : 'rendering' }
-OPUmlInterfaceRealizationShape >> updateRenderFromTheme [
+OPUmlInterfaceRealizationShape >> updateOwnRenderFromTheme [
 
-	self isRendered ifFalse: [ ^ self ].
-	super updateRenderFromTheme.
-	self roassalShape
-		dashed;
-		signalUpdate
+	super updateOwnRenderFromTheme.
+	self roassalShape dashed
 ]

@@ -135,6 +135,33 @@ OPUmlClassControllerTest >> testRemoveWithAttribute [
 ]
 
 { #category : 'tests - diagram' }
+OPUmlClassControllerTest >> testRenamingHighlightedClassPreservesHighlightAndRestoresBaseStyle [
+
+	| highlighter shape baseBorderColor |
+	controller createModelIn: diagramController model.
+	diagramController addController: controller.
+	controller
+		createDiagramElement;
+		renderDiagramElement.
+	shape := controller roassalShape.
+	baseBorderColor := controller diagramElement renderedBorderColor.
+
+	highlighter := OPDiagramHighlighter
+		               on: diagramController
+		               layer: #validationSeverity
+		               priority: OPDiagramHighlighter validationSeverityPriority.
+	highlighter highlightStrokeOfModel: controller model color: Color red.
+	self assert: shape borderColor equals: Color red.
+
+	controller model name: 'RenamedClass'.
+	controller diagramElement updateRenderFromModel.
+	self assert: shape borderColor equals: Color red.
+
+	highlighter clearAll.
+	self assert: shape borderColor equals: baseBorderColor
+]
+
+{ #category : 'tests - diagram' }
 OPUmlClassControllerTest >> testShowClassWithAttributeInDiagram [
 
 	| prop renderedModels |
