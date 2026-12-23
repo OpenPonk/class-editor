@@ -22,6 +22,18 @@ OPUmlUpdateGeneralizationSetsCommand >> affectedGeneralizations: aCollection [
 	affectedGeneralizations := aCollection asSet
 ]
 
+{ #category : 'testing' }
+OPUmlUpdateGeneralizationSetsCommand >> affectsRootModel: aRootModel [
+	"Answer whether this generalization sets update modifies aRootModel."
+
+	| targetGeneralizations |
+	viewModelRegistry ifNil: [ ^ self affectsModel ].
+	targetGeneralizations := self allAffectedGeneralizations.
+	targetGeneralizations ifEmpty: [ ^ self affectsModel ].
+	^ targetGeneralizations anySatisfy: [ :eachGeneralization |
+		  (viewModelRegistry viewModelFor: eachGeneralization) modelRootViewModel model == aRootModel ]
+]
+
 { #category : 'accessing' }
 OPUmlUpdateGeneralizationSetsCommand >> allAffectedGeneralizations [
 	| result |

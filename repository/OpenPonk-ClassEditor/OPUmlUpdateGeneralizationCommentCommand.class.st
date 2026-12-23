@@ -17,6 +17,15 @@ Class {
 	#tag : 'Commands'
 }
 
+{ #category : 'testing' }
+OPUmlUpdateGeneralizationCommentCommand >> affectsRootModel: aRootModel [
+	"Answer whether this generalization comment update modifies aRootModel."
+
+	(viewModelRegistry isNotNil and: [ generalization isNotNil ]) ifTrue: [
+		^ (viewModelRegistry viewModelFor: generalization) modelRootViewModel model == aRootModel ].
+	^ self affectsModel
+]
+
 { #category : 'executing' }
 OPUmlUpdateGeneralizationCommentCommand >> execute [
 

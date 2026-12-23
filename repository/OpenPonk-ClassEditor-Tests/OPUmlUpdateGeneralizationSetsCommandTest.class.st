@@ -82,6 +82,39 @@ OPUmlUpdateGeneralizationSetsCommandTest >> testAddRemoveAndMembershipChangesUnd
 ]
 
 { #category : 'tests' }
+OPUmlUpdateGeneralizationSetsCommandTest >> testAffectsRootModelScopesToOwningPackage [
+
+	| otherPackage scopedCommand emptyCommand unscopedCommand |
+	otherPackage := OPUMLPackage new
+		                name: 'Other';
+		                yourself.
+	scopedCommand := OPUmlUpdateGeneralizationSetsCommand new
+		                 viewModelRegistry: projectController viewModelRegistry;
+		                 affectedGeneralizations: { generalization };
+		                 yourself.
+	self
+		assert: (scopedCommand affectsRootModel: package)
+		description: 'Generalization sets command must affect its owning UML package'.
+	self
+		deny: (scopedCommand affectsRootModel: otherPackage)
+		description: 'Generalization sets command must not affect an unrelated root model'.
+
+	emptyCommand := OPUmlUpdateGeneralizationSetsCommand new
+		                viewModelRegistry: projectController viewModelRegistry;
+		                yourself.
+	self
+		assert: (emptyCommand affectsRootModel: otherPackage)
+		description: 'Command with no resolved generalizations must fall back to affectsModel'.
+
+	unscopedCommand := OPUmlUpdateGeneralizationSetsCommand new
+		                   affectedGeneralizations: { generalization };
+		                   yourself.
+	self
+		assert: (unscopedCommand affectsRootModel: otherPackage)
+		description: 'Command without registry must fall back to affectsModel'
+]
+
+{ #category : 'tests' }
 OPUmlUpdateGeneralizationSetsCommandTest >> testIsEmptyAndIsSetMarkedForRemoval [
 
 	| command otherSet |

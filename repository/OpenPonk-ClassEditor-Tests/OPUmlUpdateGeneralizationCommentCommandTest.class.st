@@ -67,6 +67,29 @@ OPUmlUpdateGeneralizationCommentCommandTest >> testAddNewCommentUndoAndRedoReuse
 ]
 
 { #category : 'tests' }
+OPUmlUpdateGeneralizationCommentCommandTest >> testAffectsRootModelScopesToOwningPackage [
+
+	| owningPackage otherPackage scopedCommand unscopedCommand |
+	owningPackage := (projectController viewModelRegistry viewModelFor: generalization) modelRootViewModel model.
+	otherPackage := OPUMLPackage new
+		                name: 'Other';
+		                yourself.
+	scopedCommand := OPUmlUpdateGeneralizationCommentCommand new
+		                 viewModelRegistry: projectController viewModelRegistry;
+		                 generalization: generalization commentText: 'Note';
+		                 yourself.
+	self assert: (scopedCommand affectsRootModel: owningPackage) description: 'Comment command must affect its owning UML package'.
+	self deny: (scopedCommand affectsRootModel: otherPackage) description: 'Comment command must not affect an unrelated root model'.
+
+	unscopedCommand := OPUmlUpdateGeneralizationCommentCommand new
+		                   generalization: generalization commentText: 'Note';
+		                   yourself.
+	self
+		assert: (unscopedCommand affectsRootModel: otherPackage)
+		description: 'Command without registry must fall back to affectsModel'
+]
+
+{ #category : 'tests' }
 OPUmlUpdateGeneralizationCommentCommandTest >> testClearCommentUndoRedoUndoPreservesOriginalCommentAndAnnotatedElements [
 
 	| originalComment command |
