@@ -10,7 +10,10 @@ Class {
 		'prefixInput',
 		'packageLabel',
 		'packageInput',
-		'generateButton'
+		'generateButton',
+		'uriLabel',
+		'uriInput',
+		'validationLabel'
 	],
 	#category : 'OpenPonk-ClassEditor-UI',
 	#package : 'OpenPonk-ClassEditor',
@@ -34,6 +37,13 @@ OPUmlProfileGeneratorWizard class >> defaultLayout [
 				   add: #packageInput;
 				   yourself)
 		  expand: false;
+		  add: (SpBoxLayout newLeftToRight
+				   spacing: 6;
+				   add: #uriLabel width: 110;
+				   add: #uriInput;
+				   yourself)
+		  expand: false;
+		  add: #validationLabel expand: false;
 		  add: (SpBoxLayout newLeftToRight
 				   add: SpBoxLayout newTopToBottom;
 				   add: #generateButton width: 120;
@@ -64,6 +74,7 @@ OPUmlProfileGeneratorWizard >> connectPresenters [
 
 	prefixInput whenTextChangedDo: [ :text | self updateGenerateButtonState ].
 	packageInput whenTextChangedDo: [ :text | self updateGenerateButtonState ].
+	uriInput whenTextChangedDo: [ :text | self updateGenerateButtonState ].
 	generateButton action: [ self generate ]
 ]
 
@@ -74,18 +85,31 @@ OPUmlProfileGeneratorWizard >> defaultClassPrefix [
 	profile ifNil: [ ^ '' ].
 	currentPrefix := profile implementationPrefix.
 	(currentPrefix isNotNil and: [ currentPrefix ~= 'XYZ' and: [ currentPrefix isNotEmpty ] ]) ifTrue: [ ^ currentPrefix ].
-	^ profile name ifNil: [ '' ]
+	^ self sanitizeClassPrefixFrom: profile name
 ]
 
 { #category : 'accessing' }
 OPUmlProfileGeneratorWizard >> defaultPackageName [
 
-	| currentPackage |
+	| currentPackage sanitizedName |
 	profile ifNil: [ ^ '' ].
 	currentPackage := profile implementationPackage.
 	(currentPackage isNotNil and: [ currentPackage ~= 'Unclassified' and: [ currentPackage isNotEmpty ] ]) ifTrue: [
 		^ currentPackage ].
-	^ profile name ifNil: [ '' ] ifNotNil: [ :profileName | profileName ifEmpty: [ '' ] ifNotEmpty: [ profileName , '-Profile' ] ]
+	profile name ifNil: [ ^ '' ].
+	sanitizedName := profile name substrings joinUsing: '-'.
+	^ sanitizedName ifEmpty: [ '' ] ifNotEmpty: [ sanitizedName , '-Profile' ]
+]
+
+{ #category : 'accessing' }
+OPUmlProfileGeneratorWizard >> defaultProfileUri [
+
+	| currentUri sanitizedName |
+	profile ifNil: [ ^ '' ].
+	currentUri := profile URI.
+	(currentUri isNotNil and: [ currentUri trimBoth isNotEmpty ]) ifTrue: [ ^ currentUri trimBoth ].
+	sanitizedName := self sanitizeClassPrefixFrom: profile name.
+	^ sanitizedName ifEmpty: [ '' ] ifNotEmpty: [ 'https://openponk.org/profiles/' , sanitizedName ]
 ]
 
 { #category : 'actions' }
@@ -106,18 +130,26 @@ OPUmlProfileGeneratorWizard >> generateButton [
 { #category : 'actions' }
 OPUmlProfileGeneratorWizard >> generateChanges [
 
-	| generator targetPrefix targetPackage |
+	| generator targetPrefix targetPackage targetUri |
+	self assert: (self isValidClassPrefix and: [ self isValidPackageName and: [ self isValidProfileUri ] ]).
 	targetPrefix := self classPrefix.
 	targetPackage := self packageName.
-	self assert: (targetPrefix isNotEmpty and: [ targetPackage isNotEmpty ]).
+	targetUri := self profileUri.
 	profile
 		implementationPrefix: targetPrefix;
-		implementationPackage: targetPackage.
+		implementationPackage: targetPackage;
+		URI: targetUri.
 	generator := OPUMLProfileGenerator new.
 	generator sourceModel: profile.
 	generator classPrefix: targetPrefix.
 	generator packageName: targetPackage.
 	^ generator generateAll
+]
+
+{ #category : 'testing' }
+OPUmlProfileGeneratorWizard >> hasExistingProfileUri [
+
+	^ profile isNotNil and: [ profile URI isNotNil and: [ profile URI trimBoth isNotEmpty ] ]
 ]
 
 { #category : 'initialization' }
@@ -136,6 +168,15 @@ OPUmlProfileGeneratorWizard >> initializePresenters [
 	packageInput := self newTextInput
 		                text: self defaultPackageName;
 		                yourself.
+	uriLabel := self newLabel
+		            label: 'Profile URI:';
+		            yourself.
+	uriInput := self newTextInput
+		            text: self defaultProfileUri;
+		            yourself.
+	validationLabel := self newLabel
+		                   label: '';
+		                   yourself.
 	generateButton := self newButton
 		                  label: 'Generate';
 		                  yourself.
@@ -148,7 +189,44 @@ OPUmlProfileGeneratorWizard >> initializeWindow: aWindow [
 	super initializeWindow: aWindow.
 	aWindow
 		title: 'Generate code for profile ' , ((profile ifNotNil: [ :p | p name ]) ifNil: [ '' ]);
-		initialExtent: 420 @ 140
+		initialExtent: 500 @ 195
+]
+
+{ #category : 'testing' }
+OPUmlProfileGeneratorWizard >> isAsciiAlphaNumeric: aCharacter [
+
+	^ (self isAsciiLetter: aCharacter) or: [ aCharacter between: $0 and: $9 ]
+]
+
+{ #category : 'testing' }
+OPUmlProfileGeneratorWizard >> isAsciiLetter: aCharacter [
+
+	^ (aCharacter between: $A and: $Z) or: [ aCharacter between: $a and: $z ]
+]
+
+{ #category : 'testing' }
+OPUmlProfileGeneratorWizard >> isValidClassPrefix [
+
+	| prefix |
+	prefix := self classPrefix.
+	^ prefix isNotEmpty and: [
+		  (prefix first between: $A and: $Z) and: [ prefix allSatisfy: [ :character | self isAsciiAlphaNumeric: character ] ] ]
+]
+
+{ #category : 'testing' }
+OPUmlProfileGeneratorWizard >> isValidPackageName [
+
+	| targetPackage |
+	targetPackage := self packageName.
+	^ targetPackage isNotEmpty and: [ targetPackage noneSatisfy: #isSeparator ]
+]
+
+{ #category : 'testing' }
+OPUmlProfileGeneratorWizard >> isValidProfileUri [
+
+	| targetUri |
+	targetUri := self profileUri.
+	^ targetUri isNotEmpty and: [ targetUri noneSatisfy: #isSeparator ]
 ]
 
 { #category : 'accessing' }
@@ -179,7 +257,36 @@ OPUmlProfileGeneratorWizard >> profile: anObject [
 
 	profile := anObject.
 	prefixInput ifNotNil: [ prefixInput text: self defaultClassPrefix ].
-	packageInput ifNotNil: [ packageInput text: self defaultPackageName ]
+	packageInput ifNotNil: [ packageInput text: self defaultPackageName ].
+	uriInput ifNotNil: [ uriInput text: self defaultProfileUri ].
+	generateButton ifNotNil: [ self updateGenerateButtonState ]
+]
+
+{ #category : 'accessing' }
+OPUmlProfileGeneratorWizard >> profileUri [
+
+	^ uriInput text asString trimBoth
+]
+
+{ #category : 'accessing' }
+OPUmlProfileGeneratorWizard >> sanitizeClassPrefixFrom: aString [
+
+	| cleaned firstLetterIndex |
+	aString ifNil: [ ^ '' ].
+	cleaned := String streamContents: [ :stream |
+			           | capitalizeNext |
+			           capitalizeNext := true.
+			           aString do: [ :character |
+					           (self isAsciiAlphaNumeric: character)
+						           ifTrue: [
+								           stream nextPut: (capitalizeNext
+										            ifTrue: [ character asUppercase ]
+										            ifFalse: [ character ]).
+								           capitalizeNext := false ]
+						           ifFalse: [ capitalizeNext := true ] ] ].
+	firstLetterIndex := cleaned findFirst: [ :character | self isAsciiLetter: character ].
+	firstLetterIndex = 0 ifTrue: [ ^ '' ].
+	^ (cleaned copyFrom: firstLetterIndex to: cleaned size) capitalized
 ]
 
 { #category : 'accessing - model' }
@@ -191,5 +298,35 @@ OPUmlProfileGeneratorWizard >> setModelBeforeInitialization: aProfile [
 { #category : 'initialization' }
 OPUmlProfileGeneratorWizard >> updateGenerateButtonState [
 
-	generateButton enabled: (self classPrefix isNotEmpty and: [ self packageName isNotEmpty ])
+	generateButton enabled: (self isValidClassPrefix and: [ self isValidPackageName and: [ self isValidProfileUri ] ]).
+	validationLabel label: self validationMessage
+]
+
+{ #category : 'accessing' }
+OPUmlProfileGeneratorWizard >> uriInput [
+
+	^ uriInput
+]
+
+{ #category : 'accessing' }
+OPUmlProfileGeneratorWizard >> validationLabel [
+
+	^ validationLabel
+]
+
+{ #category : 'accessing' }
+OPUmlProfileGeneratorWizard >> validationMessage [
+
+	self isValidClassPrefix ifFalse: [
+			^ self classPrefix
+				  ifEmpty: [ 'Class prefix is required.' ]
+				  ifNotEmpty: [ 'Class prefix must start with an uppercase ASCII letter and use only ASCII letters and digits.' ] ].
+	self isValidPackageName ifFalse: [
+		^ self packageName ifEmpty: [ 'Target package is required.' ] ifNotEmpty: [ 'Target package must not contain whitespace.' ] ].
+	self isValidProfileUri ifFalse: [
+			^ self profileUri
+				  ifEmpty: [ 'Profile URI is required to save and reload models using this profile.' ]
+				  ifNotEmpty: [ 'Profile URI must not contain whitespace.' ] ].
+	self hasExistingProfileUri ifFalse: [ ^ 'Profile has no URI; the Profile URI above will be assigned when generating.' ].
+	^ ''
 ]
