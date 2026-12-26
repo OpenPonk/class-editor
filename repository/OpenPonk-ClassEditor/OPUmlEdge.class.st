@@ -29,7 +29,23 @@ OPUmlEdge >> headMarker [
 ]
 
 { #category : 'private' }
-OPUmlEdge >> rebindRoassalEndpoints [
+OPUmlEdge >> invertAttachedEdgeAnchorBalances [
+
+	| rootDiagram |
+	self isRendered ifTrue: [
+		(OPRSEdgeEndpointAnchor attachedAnchorsOn: self roassalShape) do: [ :eachAnchor | eachAnchor balance: 1 - eachAnchor balance ] ].
+	rootDiagram := self.
+	[ rootDiagram owningElement exists ] whileTrue: [ rootDiagram := rootDiagram owningElement ].
+	rootDiagram allOwnedElements do: [ :eachElement |
+			eachElement isEdge ifTrue: [
+					eachElement source == self ifTrue: [
+						eachElement sourceAnchorBalance ifNotNil: [ :balance | eachElement sourceAnchorBalance: 1 - balance ] ].
+					eachElement target == self ifTrue: [
+						eachElement targetAnchorBalance ifNotNil: [ :balance | eachElement targetAnchorBalance: 1 - balance ] ] ] ]
+]
+
+{ #category : 'private' }
+OPUmlEdge >> rebindRoassalEndpointsWithInnerWaypoints: aPointCollection [
 
 	self roassalShape
 		from: RSBox new;
@@ -37,8 +53,9 @@ OPUmlEdge >> rebindRoassalEndpoints [
 	self removeEndpointAnchors.
 	self roassalShape
 		from: self sourceRoassalShape;
-		to: self targetRoassalShape;
-		update
+		to: self targetRoassalShape.
+	aPointCollection ifNotEmpty: [ self roassalShape innerControlPoints: aPointCollection ].
+	self roassalShape update
 ]
 
 { #category : 'rendering' }
@@ -60,17 +77,24 @@ OPUmlEdge >> renderBasicShape [
 { #category : 'Roassal2 - manipulation' }
 OPUmlEdge >> switchSourceAndTarget [
 
-	| originalSource originalSourceBalance |
+	| originalSource originalSourceBalance reversedInnerWaypoints |
 	originalSource := self source.
 	self source: self target.
 	self target: originalSource.
 	originalSourceBalance := self sourceAnchorBalance.
 	self sourceAnchorBalance: self targetAnchorBalance.
 	self targetAnchorBalance: originalSourceBalance.
-	self isRendered ifFalse: [ ^ self ].
+	self isRendered ifFalse: [
+			waypoints ifNotNil: [ waypoints := waypoints reversed ].
+			self invertAttachedEdgeAnchorBalances.
+			^ self ].
+	reversedInnerWaypoints := self roassalShape innerControlPoints reversed.
 	(self roassalShape propertyAt: OPRSDraggableControlPoints ifAbsent: [ nil ])
-		ifNotNil: [ :controlPointsInteraction | controlPointsInteraction updateDuring: [ self rebindRoassalEndpoints ] ]
-		ifNil: [ self rebindRoassalEndpoints ]
+		ifNotNil: [ :controlPointsInteraction |
+			controlPointsInteraction updateDuring: [ self rebindRoassalEndpointsWithInnerWaypoints: reversedInnerWaypoints ] ]
+		ifNil: [ self rebindRoassalEndpointsWithInnerWaypoints: reversedInnerWaypoints ].
+	self waypoints: self roassalShape controlPoints copy.
+	self invertAttachedEdgeAnchorBalances
 ]
 
 { #category : 'Roassal2 - accessing' }

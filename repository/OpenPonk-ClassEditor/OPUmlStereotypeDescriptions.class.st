@@ -21,13 +21,23 @@ OPUmlStereotypeDescriptions class >> for: aViewModel [
 
 { #category : 'accessing' }
 OPUmlStereotypeDescriptions >> accessorFor: anAttribute of: aStereotype [
+
+	| stereotypeClass getter setter resolveStereotype |
+	stereotypeClass := aStereotype class.
+	getter := anAttribute name asSymbol.
+	setter := (anAttribute name , ':') asSymbol.
+	resolveStereotype := [ :aViewModel |
+		                     (aViewModel isNotNil and: [ aViewModel model isNotNil ])
+			                     ifTrue: [
+			                     aViewModel model appliedStereotypes
+				                     detect: [ :each | each class == stereotypeClass ]
+				                     ifNone: [ aStereotype ] ]
+			                     ifFalse: [ aStereotype ] ].
 	^ MAPluggableAccessor
-		read: [ :aViewModel | aStereotype perform: anAttribute name asSymbol ]
-		write: [ :aViewModel :newValue |
-			aStereotype
-				perform: (anAttribute name , ':') asSymbol
-				with: newValue.
-			aViewModel modelChanged ]
+		  read: [ :aViewModel | (resolveStereotype value: aViewModel) perform: getter ]
+		  write: [ :aViewModel :newValue |
+				  (resolveStereotype value: aViewModel) perform: setter with: newValue.
+				  aViewModel modelChanged ]
 ]
 
 { #category : 'private' }

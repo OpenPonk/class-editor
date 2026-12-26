@@ -150,7 +150,7 @@ OPUmlPackageDiagramControllerTest >> testInitializeProfilePaletteConfiguresCreat
 { #category : 'tests' }
 OPUmlPackageDiagramControllerTest >> testInitializeProfilePaletteCreatesClassAndRelationshipStereotypeEntries [
 
-	| profile abstractStereotype relStereotype relBaseAttr palette classEntry relEntry classController assocController mockWorkbench mockForm editor |
+	| profile abstractStereotype relStereotype relBaseAttr palette classEntry relEntry assocController mockWorkbench mockForm editor focusCalls createdClass |
 	profile := ClClockProfileFactory new createProfile.
 	abstractStereotype := OPUMLStereotype new
 		                      name: 'AbstractStereo';
@@ -167,8 +167,19 @@ OPUmlPackageDiagramControllerTest >> testInitializeProfilePaletteCreatesClassAnd
 	profile packagedElements add: relStereotype.
 	controller model profileApplications add: (OPUMLProfileApplication new appliedProfile: profile).
 
-	palette := OPPalette new.
-	controller initializeProfilesPalette: palette.
+	focusCalls := 0.
+	mockForm := Mock new.
+	mockForm stub focusFirstInput will: [ focusCalls := focusCalls + 1 ].
+	mockWorkbench := Mock new.
+	(mockWorkbench stub openFormOn: Any) willReturn: nil.
+	mockWorkbench stub form willReturn: mockForm.
+	mockWorkbench stub projectController willReturn: controller projectController.
+	editor := (OPEditor on: OPUmlClassEditorPlugin new)
+		          workbench: mockWorkbench;
+		          yourself.
+	palette := editor palette.
+	controller editor: editor.
+	palette createPaletteFor: controller.
 	self denyCollection: (palette entries collect: #label) includesAny: #( 'AbstractStereo' ).
 
 	classEntry := palette entries detect: [ :eachEntry | eachEntry label = 'Clock' ].
@@ -177,26 +188,12 @@ OPUmlPackageDiagramControllerTest >> testInitializeProfilePaletteCreatesClassAnd
 	self assert: (classEntry tool instVarNamed: #factory) value class identicalTo: OPUmlClassController.
 	self assert: (relEntry tool instVarNamed: #factory) value class identicalTo: OPUmlAssociationController.
 
-	classController := OPUmlClassController new
-		                   diagramController: controller;
-		                   model: (OPUMLClass new name: 'Original');
-		                   yourself.
-	(classEntry tool instVarNamed: #onComplete) value: classController.
-	self assert: classController model name equals: 'Clock'.
-	self assertCollection: (classController model appliedStereotypes collect: #class) hasSameElements: { ClClock }.
-
-	mockForm := Mock new.
-	mockForm stub focusFirstInput willReturn: nil.
-	mockWorkbench := Mock new.
-	(mockWorkbench stub openFormOn: Any) willReturn: nil.
-	mockWorkbench stub form willReturn: mockForm.
-	mockWorkbench stub projectController willReturn: controller projectController.
-	editor := (OPEditor on: OPUmlClassEditorPlugin new)
-		          workbench: mockWorkbench;
-		          yourself.
-	controller editor: editor.
-	(classEntry tool instVarNamed: #onComplete) value: classController.
-	self assert: classController model name equals: 'Clock'.
+	palette selectTool: classEntry tool.
+	classEntry tool selectedControllers: { controller } onPosition: 0 @ 0.
+	createdClass := controller model packagedElements detect: [ :each | each isKindOf: OPUMLClass ].
+	self assert: createdClass name equals: 'Clock'.
+	self assertCollection: (createdClass appliedStereotypes collect: #class) hasSameElements: { ClClock }.
+	self assert: focusCalls equals: 1.
 
 	assocController := OPUmlAssociationController new
 		                   diagramController: controller;

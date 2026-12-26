@@ -154,6 +154,12 @@ OPUmlClassPropertyViewModel >> establishedTypeNames [
 OPUmlClassPropertyViewModel >> icon [ ^ OPUmlIcons attributeIcon
 ]
 
+{ #category : 'testing' }
+OPUmlClassPropertyViewModel >> isRemovable [
+
+	^ super isRemovable and: [ self model isNil or: [ self model association isNil ] ]
+]
+
 { #category : 'accessing' }
 OPUmlClassPropertyViewModel >> placeholderName [
 

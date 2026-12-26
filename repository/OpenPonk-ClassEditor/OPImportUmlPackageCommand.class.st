@@ -17,7 +17,11 @@ OPImportUmlPackageCommand >> canBeExecuted [
 
 { #category : 'executing' }
 OPImportUmlPackageCommand >> execute [
-	OPUmlClassEditorPlugin importToPackage: self selectedViewModel model
+
+	OPUmlClassEditorPlugin
+		importToPackage: self selectedViewModel model
+		inProjectController: self projectController
+		workbench: self workbench
 ]
 
 { #category : 'accessing' }

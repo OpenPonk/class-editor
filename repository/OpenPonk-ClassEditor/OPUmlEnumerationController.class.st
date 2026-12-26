@@ -41,9 +41,6 @@ OPUmlEnumerationController >> createLiteralAdornmentBy: builder [
 				                       palette: self diagramController editor palette;
 				                       factory: [ OPUmlEnumerationLiteralController new ].
 			self diagramController editor palette selectTool: literalCreationTool.
-			literalCreationTool whenCreated: [ :literalCtrl |
-					literalCtrl modelChanged.
-					literalCtrl diagramController ifNotNil: [ :targetDiagramCtrl |
-						targetDiagramCtrl form ifNotNil: [ :form | form focusFirstInput ] ] ].
+			literalCreationTool whenCreated: [ :literalController | literalController modelChanged ].
 			literalCreationTool selectedControllers: { self } ]
 ]

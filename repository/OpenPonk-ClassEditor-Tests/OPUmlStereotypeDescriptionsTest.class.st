@@ -63,6 +63,29 @@ OPUmlStereotypeDescriptionsTest >> testAccessorReadsWritesAndAnnouncesModelChang
 ]
 
 { #category : 'tests' }
+OPUmlStereotypeDescriptionsTest >> testAccessorResolvesLiveAppliedStereotypeInstance [
+
+	| firstClock replacementClock osVersionDescription |
+	firstClock := ClClock new.
+	firstClock osVersion: 'OldOS'.
+	umlClass applyStereotype: firstClock.
+	osVersionDescription := (OPUmlStereotypeDescriptions for: viewModel) descriptions detect: [ :each | each label = 'Os Version' ].
+
+	umlClass unapplyStereotype: firstClock.
+	self assert: (osVersionDescription accessor read: viewModel) equals: 'OldOS'.
+	self assert: (osVersionDescription accessor read: nil) equals: 'OldOS'.
+
+	replacementClock := ClClock new.
+	umlClass applyStereotype: replacementClock.
+
+	osVersionDescription accessor write: 'FreeBSD' to: viewModel.
+
+	self assert: replacementClock osVersion equals: 'FreeBSD'.
+	self assert: firstClock osVersion equals: 'OldOS'.
+	self assert: (osVersionDescription accessor read: viewModel) equals: 'FreeBSD'
+]
+
+{ #category : 'tests' }
 OPUmlStereotypeDescriptionsTest >> testAddToAttributeWithNilTypeIsIgnored [
 
 	| stereotypeDescriptions collectedDescriptions untypedAttribute |

@@ -120,7 +120,7 @@ OPUmlProjectTreeCommandTest >> testGenerateUmlProfileCommandHasConfigurationIcon
 { #category : 'tests' }
 OPUmlProjectTreeCommandTest >> testImportUmlPackageCommandCanBeExecutedAndExecuteDelegatesToPlugin [
 
-	| command context classViewModel packageModel packageViewModel importedPackage |
+	| command context classViewModel packageModel packageViewModel mockProjectController mockWorkbench capturedArgs |
 	command := OPImportUmlPackageCommand new.
 	context := Mock new.
 	command context: context.
@@ -138,12 +138,24 @@ OPUmlProjectTreeCommandTest >> testImportUmlPackageCommandCanBeExecutedAndExecut
 	packageViewModel := OPUmlPackageViewModel new
 		                    model: packageModel;
 		                    yourself.
+	mockProjectController := Mock new.
+	mockWorkbench := Mock new.
 	context stub selectedItem willReturn: packageViewModel.
+	context stub projectController willReturn: mockProjectController.
+	context stub workbench willReturn: mockWorkbench.
 	self assert: command canBeExecuted description: 'Import command must execute for OPUmlPackageViewModel'.
 
-	(OPUmlClassEditorPlugin stub importToPackage: Any) will: [ :arg | importedPackage := arg ].
+	capturedArgs := nil.
+	(OPUmlClassEditorPlugin stub importToPackage: Any inProjectController: Any workbench: Any) will: [ :pkg :projCtrl :wb |
+			capturedArgs := {
+				                pkg.
+				                projCtrl.
+				                wb } ].
 	command execute.
-	self assert: importedPackage identicalTo: packageModel
+	self assert: capturedArgs equals: {
+			packageModel.
+			mockProjectController.
+			mockWorkbench }
 ]
 
 { #category : 'tests' }

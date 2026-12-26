@@ -269,6 +269,103 @@ OPUmlElementViewModelTest >> testStereotypesInForUsesPassedModelArgument [
 ]
 
 { #category : 'tests' }
+OPUmlElementViewModelTest >> testUndoAndRedoStereotypeChangePreservesStereotypeAttributeValues [
+
+	| testProject rootPackage otherPackage umlClass projectController undoManager classViewModel form originalClock osVersionBinding posixBinding stereotypeBinding switchedStereotype reviewedBinding stereotypeCommand detachedCommand |
+	testProject := OPProject named: 'StereotypeUndoTest'.
+	rootPackage := OPUMLPackage new name: 'Root'.
+	otherPackage := OPUMLPackage new name: 'Other'.
+	rootPackage profileApplications
+		add: (OPUMLProfileApplication new
+				 appliedProfile: ClClockProfileFactory profile;
+				 yourself);
+		add: (OPUMLProfileApplication new
+				 appliedProfile: IPIssuesProfileFactory profile;
+				 yourself).
+	umlClass := OPUMLClass new name: 'Timer'.
+	originalClock := ClClock new.
+	umlClass applyStereotype: originalClock.
+	rootPackage packagedElements add: umlClass.
+	testProject addModel: rootPackage.
+
+	projectController := OPProjectController forProject: testProject.
+	undoManager := projectController undoManager.
+	classViewModel := projectController viewModelRegistry viewModelFor: umlClass.
+	form := OPPropertiesForm new.
+	form undoManager: undoManager.
+	form viewModel: classViewModel.
+
+	osVersionBinding := form bindings detect: [ :each | each description label = 'Os Version' ].
+	osVersionBinding presenterValueChanged: 'Linux 6.x'.
+	posixBinding := form bindings detect: [ :each | each description label = 'Is Posix Compliant' ].
+	posixBinding presenterValueChanged: true.
+	self assert: originalClock osVersion equals: 'Linux 6.x'.
+	self assert: originalClock posixCompliant description: 'Clock posixCompliant must be true before stereotype change'.
+
+	stereotypeBinding := form bindings detect: [ :each | each description label = 'Stereotype' ].
+	stereotypeBinding presenterValueChanged: nil.
+	self assertEmpty: umlClass appliedStereotypes.
+	stereotypeCommand := undoManager undoStack last.
+	self assert: stereotypeCommand class identicalTo: OPUmlChangeStereotypeCommand.
+	self assert: (stereotypeCommand affectsRootModel: rootPackage) description: 'Stereotype command must affect its own root model'.
+	self
+		deny: (stereotypeCommand affectsRootModel: otherPackage)
+		description: 'Stereotype command must not affect an unrelated root model'.
+
+	undoManager undo.
+	self assert: umlClass appliedStereotypes size equals: 1.
+	self assert: umlClass appliedStereotypes first identicalTo: originalClock.
+	self assert: umlClass appliedStereotypes first osVersion equals: 'Linux 6.x'.
+	self
+		assert: umlClass appliedStereotypes first posixCompliant
+		description: 'Undoing stereotype removal must preserve prior boolean stereotype attributes'.
+
+	undoManager undo.
+	self
+		deny: umlClass appliedStereotypes first posixCompliant
+		description: 'Undoing earlier stereotype attribute change must update the live restored stereotype'.
+
+	undoManager redo.
+	self
+		assert: umlClass appliedStereotypes first posixCompliant
+		description: 'Redoing stereotype attribute change must update the live stereotype'.
+
+	undoManager redo.
+	self assertEmpty: umlClass appliedStereotypes.
+
+	undoManager undo.
+	self assert: umlClass appliedStereotypes first identicalTo: originalClock.
+
+	stereotypeBinding := form bindings detect: [ :each | each description label = 'Stereotype' ].
+	stereotypeBinding presenterValueChanged: 'IssueTag'.
+	switchedStereotype := umlClass appliedStereotypes first.
+	self assert: switchedStereotype class identicalTo: IPIssueTag.
+	reviewedBinding := form bindings detect: [ :each | each description label = 'Is Reviewed' ].
+	reviewedBinding presenterValueChanged: true.
+	self assert: switchedStereotype reviewed description: 'Switched IssueTag must record reviewed = true'.
+
+	undoManager undo.
+	undoManager undo.
+	self assert: umlClass appliedStereotypes first identicalTo: originalClock.
+	self assert: originalClock osVersion equals: 'Linux 6.x'.
+
+	undoManager redo.
+	self assert: umlClass appliedStereotypes first identicalTo: switchedStereotype.
+	undoManager redo.
+	self assert: umlClass appliedStereotypes first reviewed description: 'Redoing switched stereotype must restore exact instance'.
+
+	detachedCommand := OPUmlChangeStereotypeCommand
+		                   viewModel: OPUmlClassViewModel new
+		                   accessor: stereotypeBinding accessor
+		                   newValue: nil.
+	self
+		assert: (detachedCommand affectsRootModel: otherPackage)
+		description: 'Detached stereotype command falls back to affectsModel'.
+	self assertEmpty: detachedCommand currentAppliedStereotypes.
+	detachedCommand restoreStereotypes: #(  )
+]
+
+{ #category : 'tests' }
 OPUmlElementViewModelTest >> testValidateChecksOwnedAttributesOfClassifier [
 
 	| ownerClass association invalidAssociationProperty classViewModel warnings |

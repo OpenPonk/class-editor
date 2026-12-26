@@ -207,6 +207,71 @@ OPUmlClassPropertyViewModelTest >> testFindParentViewModelCases [
 ]
 
 { #category : 'tests' }
+OPUmlClassPropertyViewModelTest >> testIsRemovableFalseForAssociationAndExtensionEndsAndTrueForRegularAttributes [
+
+	| umlClass otherClass association associationOwnedEnd classOwnedEnd stereotype extension extensionEnd baseEnd emptyViewModel |
+	umlClass := OPUMLClass new name: 'Order'.
+	otherClass := OPUMLClass new name: 'Customer'.
+	rootModel packagedElements
+		add: umlClass;
+		add: otherClass.
+	self assert: (registry viewModelFor: model) isRemovable description: 'Regular class attribute must be removable'.
+
+	association := OPUMLAssociation new name: 'orders'.
+	associationOwnedEnd := OPUMLProperty new
+		                       name: 'order';
+		                       type: umlClass;
+		                       owningAssociation: association;
+		                       association: association;
+		                       yourself.
+	classOwnedEnd := OPUMLProperty new
+		                 name: 'customer';
+		                 type: otherClass;
+		                 owningClass: umlClass;
+		                 association: association;
+		                 yourself.
+	association memberEnds: {
+			associationOwnedEnd.
+			classOwnedEnd }.
+	rootModel packagedElements add: association.
+	self
+		deny: (registry viewModelFor: associationOwnedEnd) isRemovable
+		description: 'Association-owned end must not be independently removable'.
+	self
+		deny: (registry viewModelFor: classOwnedEnd) isRemovable
+		description: 'Class-owned navigable association end must not be independently removable'.
+
+	stereotype := OPUMLStereotype new name: 'Tag'.
+	extension := OPUMLExtension new name: 'Class_Tag'.
+	extensionEnd := OPUMLExtensionEnd new
+		                name: 'extension_Tag';
+		                type: stereotype;
+		                owningAssociation: extension;
+		                association: extension;
+		                yourself.
+	baseEnd := OPUMLProperty new
+		           name: 'base_Class';
+		           type: (OPUMLXMISpecsStorage metaClassNamed: #Class);
+		           owningClass: stereotype;
+		           association: extension;
+		           yourself.
+	extension
+		memberEnds: {
+				extensionEnd.
+				baseEnd };
+		ownedEnd: extensionEnd.
+	rootModel packagedElements
+		add: stereotype;
+		add: extension.
+	self
+		deny: (registry viewModelFor: baseEnd) isRemovable
+		description: 'Stereotype base_ extension end must not be independently removable'.
+
+	emptyViewModel := OPUmlClassPropertyViewModel new.
+	self assert: emptyViewModel isRemovable description: 'Unbound property view model should default to removable'
+]
+
+{ #category : 'tests' }
 OPUmlClassPropertyViewModelTest >> testPlaceholderNameCases [
 
 	| propertyViewModel |

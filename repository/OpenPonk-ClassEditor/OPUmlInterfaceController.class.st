@@ -80,9 +80,6 @@ OPUmlInterfaceController >> createOperationAdornmentBy: builder [
 				                        palette: self diagramController editor palette;
 				                        factory: [ OPUmlOperationController new ].
 			self diagramController editor palette selectTool: creationToolInstance.
-			creationToolInstance whenCreated: [ :operationController |
-					operationController modelChanged.
-					operationController diagramController ifNotNil: [ :owningDiagramController |
-						owningDiagramController form ifNotNil: [ :form | form focusFirstInput ] ] ].
+			creationToolInstance whenCreated: [ :operationController | operationController modelChanged ].
 			creationToolInstance selectedControllers: { self } ]
 ]

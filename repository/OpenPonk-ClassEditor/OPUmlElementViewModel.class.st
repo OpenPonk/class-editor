@@ -89,6 +89,17 @@ OPUmlElementViewModel >> auxiliaryRemovalCommandsIn: aProjectController [
 	^ commands
 ]
 
+{ #category : 'undo/redo' }
+OPUmlElementViewModel >> commandForProperty: aSymbol accessor: anAccessor oldValue: anOldValue newValue: aNewValue [
+
+	aSymbol = #appliedStereotype ifTrue: [ ^ OPUmlChangeStereotypeCommand viewModel: self accessor: anAccessor newValue: aNewValue ].
+	^ super
+		  commandForProperty: aSymbol
+		  accessor: anAccessor
+		  oldValue: anOldValue
+		  newValue: aNewValue
+]
+
 { #category : 'accessing' }
 OPUmlElementViewModel >> creationPriority [
 	"Default creation priority for UML diagram nodes (lower value renders first)."
@@ -165,7 +176,7 @@ OPUmlElementViewModel >> descriptionStereotypeContent [
 	names := stereotypes asArray collect: [ :each | each name -> each name ].
 	^ MASingleOptionDescription new
 		  optionsAndLabels: { (nil -> '') } , names;
-		  accessor: (MAPluggableAccessor
+		  accessor: (OPUmlStereotypeAccessor
 				   read: [ :me | me model appliedStereotypes ifEmpty: [ nil ] ifNotEmpty: [ :col | col first umlClassName ] ]
 				   write: [ :me :newValue |
 						   newValue

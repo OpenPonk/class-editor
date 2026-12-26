@@ -9,6 +9,48 @@ Class {
 	#tag : 'Plugin'
 }
 
+{ #category : 'importing' }
+OPUmlClassEditorPlugin class >> cleanDiagramsForRoot: aRootModel removingElements: oldElements inProjectController: aProjectController [
+
+	| openDiagrams |
+	openDiagrams := IdentitySet new.
+	aProjectController controllers
+		select: [ :eachDiagramController | eachDiagramController model == aRootModel ]
+		thenDo: [ :eachDiagramController |
+				| staleController |
+				eachDiagramController deselectAll.
+				eachDiagramController diagramElement ifExists: [ :activeDiagram | openDiagrams add: activeDiagram ].
+				[
+					staleController := eachDiagramController controllers
+						                   detect: [ :eachController |
+						                   eachController diagramElement isDiagramOnly not and: [ oldElements includes: eachController model ] ]
+						                   ifNone: [ nil ].
+					staleController isNotNil ] whileTrue: [ staleController removeControllerAndDiagramElement ].
+				eachDiagramController updateCanvas ].
+	(aProjectController project diagramsOf: aRootModel)
+		reject: [ :eachDiagram | openDiagrams includes: eachDiagram ]
+		thenDo: [ :eachClosedDiagram |
+				| staleElement |
+				[
+					staleElement := eachClosedDiagram allOwnedElements
+						                detect: [ :eachElement |
+						                eachElement isDiagramOnly not and: [ oldElements includes: eachElement modelElement ] ]
+						                ifNone: [ nil ].
+					staleElement isNotNil ] whileTrue: [ staleElement remove ] ].
+	oldElements do: [ :eachOldElement | aProjectController viewModelRegistry removeViewModelFor: eachOldElement ]
+]
+
+{ #category : 'importing' }
+OPUmlClassEditorPlugin class >> collectReplacedElementsIn: aPackage excluding: preservedCommonTypes [
+
+	| replacedElements |
+	replacedElements := IdentitySet new.
+	aPackage packagedElements do: [ :eachElement |
+		eachElement == preservedCommonTypes ifFalse: [
+			OPUmlCommonTypesFactory collectAllElementsFrom: eachElement into: replacedElements ] ].
+	^ replacedElements
+]
+
 { #category : 'accessing' }
 OPUmlClassEditorPlugin class >> defaultProfiles [
 	^ {}
@@ -29,20 +71,107 @@ OPUmlClassEditorPlugin class >> exportPackage: aPackage [
 		title: 'Choose a XMI file to export to'
 ]
 
+{ #category : 'importing' }
+OPUmlClassEditorPlugin class >> hasUserElementsInPackage: aPackage [
+
+	^ aPackage packagedElements anySatisfy: [ :each |
+		  ((each oclIsKindOf: #Package) and: [ each name = OPUmlCommonTypesFactory commonTypesPackageName ]) not ]
+]
+
+{ #category : 'importing' }
+OPUmlClassEditorPlugin class >> importFile: aFile intoPackage: aPackage inProjectController: aProjectController workbench: aWorkbench [
+
+	| importedModel preservedCommonTypes oldElements newPackagedElements profilesChanged rootModel |
+	importedModel := [ OPUMLXMIReader read: aFile contents ]
+		                 on: Error
+		                 do: [ :error |
+				                 UIManager default abort: 'Failed to import XMI: ' , error messageText.
+				                 ^ self ].
+	(importedModel packagedElements size = 1 and: [ importedModel packagedElements first oclIsKindOf: #Package ]) ifTrue: [
+		importedModel := importedModel packagedElements first ].
+	((self hasUserElementsInPackage: aPackage) and: [
+		 (UIManager default confirm: 'Importing XMI will replace the current package''s contents. Continue?' label: 'Import from XMI')
+			 not ]) ifTrue: [ ^ self ].
+	preservedCommonTypes := self preservedCommonTypesFor: aPackage replacingWith: importedModel.
+	oldElements := self collectReplacedElementsIn: aPackage excluding: preservedCommonTypes.
+	newPackagedElements := OrderedCollection withAll: importedModel packagedElements copy.
+	preservedCommonTypes ifNotNil: [ newPackagedElements add: preservedCommonTypes ].
+	aPackage packagedElements: newPackagedElements.
+	profilesChanged := self mergeProfileApplicationsFrom: importedModel into: aPackage.
+	aProjectController ifNotNil: [
+			rootModel := aPackage.
+			[ rootModel owner isNotNil ] whileTrue: [ rootModel := rootModel owner ].
+			self cleanDiagramsForRoot: rootModel removingElements: oldElements inProjectController: aProjectController.
+			self
+				notifyImportIntoPackage: aPackage
+				rootModel: rootModel
+				profilesChanged: profilesChanged
+				inProjectController: aProjectController.
+			aWorkbench ifNotNil: [ :activeWorkbench | activeWorkbench projectTree refresh ].
+			aProjectController undoManager clear ].
+	InformativeNotification signal: 'Imported from ' , aFile fullName
+]
+
 { #category : 'toolbar' }
 OPUmlClassEditorPlugin class >> importToPackage: aPackage [
 
-	StOpenFilePresenter new
+	self importToPackage: aPackage inProjectController: nil workbench: nil
+]
+
+{ #category : 'importing' }
+OPUmlClassEditorPlugin class >> importToPackage: aPackage inProjectController: aProjectController workbench: aWorkbench [
+
+	(StOpenFilePresenter newApplication: OPApplication current)
 		title: 'Choose a XMI export of UML model';
 		okAction: [ :file |
-				| model |
-				model := OPUMLXMIReader read: file contents.
-				(model packagedElements size = 1 and: [ model packagedElements first oclIsKindOf: #Package ]) ifTrue: [
-						model := model packagedElements first ].
-				aPackage packagedElements: model packagedElements.
-				InformativeNotification signal: 'Imported from ' , file fullName ];
+				self
+					importFile: file
+					intoPackage: aPackage
+					inProjectController: aProjectController
+					workbench: aWorkbench ];
 		extensions: #( xmi xml uml ) named: 'XMI files';
 		open
+]
+
+{ #category : 'importing' }
+OPUmlClassEditorPlugin class >> mergeProfileApplicationsFrom: aSourcePackage into: aTargetPackage [
+
+	| profilesChanged |
+	profilesChanged := false.
+	aSourcePackage profileApplications do: [ :eachApplication |
+			eachApplication appliedProfile ifNotNil: [ :appliedProfile |
+					| alreadyApplied |
+					alreadyApplied := aTargetPackage profileApplications anySatisfy: [ :existing |
+							                  existing appliedProfile isNotNil and: [
+									                  existing appliedProfile == appliedProfile or: [
+										                  existing appliedProfile URI isNotNil and: [ existing appliedProfile URI = appliedProfile URI ] ] ] ].
+					alreadyApplied ifFalse: [
+							aTargetPackage profileApplications add: (OPUMLProfileApplication new
+									 appliedProfile: appliedProfile;
+									 yourself).
+							profilesChanged := true ] ] ].
+	^ profilesChanged
+]
+
+{ #category : 'importing' }
+OPUmlClassEditorPlugin class >> notifyImportIntoPackage: aPackage rootModel: aRootModel profilesChanged: profilesChanged inProjectController: aProjectController [
+
+	| rootViewModel |
+	rootViewModel := aProjectController viewModelRegistry viewModelFor: aRootModel.
+	profilesChanged ifTrue: [
+			rootViewModel announcer announce: OPUmlProfileApplied new.
+			rootViewModel announcer announce: OPElementFormNeedsRebuild new ].
+	rootViewModel announcer announce: (OPModelContentReplaced model: aPackage).
+	rootViewModel modelChanged
+]
+
+{ #category : 'importing' }
+OPUmlClassEditorPlugin class >> preservedCommonTypesFor: aPackage replacingWith: importedModel [
+
+	aPackage owner ifNotNil: [ ^ nil ].
+	(importedModel nestedPackages anySatisfy: [ :each | each name = OPUmlCommonTypesFactory commonTypesPackageName ]) ifTrue: [
+		^ nil ].
+	^ aPackage nestedPackages detect: [ :each | each name = OPUmlCommonTypesFactory commonTypesPackageName ] ifNone: [ nil ]
 ]
 
 { #category : 'accessing' }

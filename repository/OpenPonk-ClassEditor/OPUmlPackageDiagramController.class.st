@@ -137,10 +137,7 @@ OPUmlPackageDiagramController >> initializeProfile: aProfile palette: aPalette [
 						classController viewModel applyStereotype: stereotypeElement to: classController model.
 						classController model name: stereotypeElement name.
 						classController model appliedStereotypes do: [ :eachApplied | eachApplied configureCreatedElement: classController model ].
-						classController modelChanged.
-						classController diagramController ifNotNil: [ :activeDiagramController |
-									activeDiagramController editor ifNotNil: [ :activeEditor |
-											activeEditor form ifNotNil: [ :activeForm | activeForm focusFirstInput ] ] ] ] ].
+						classController modelChanged ] ].
 	relationships ifNotEmpty: [ aPalette newSeparator ].
 	relationships do: [ :stereotypeRelation |
 			(aPalette newConnectionCreationEntry: [ OPUmlAssociationController new ])

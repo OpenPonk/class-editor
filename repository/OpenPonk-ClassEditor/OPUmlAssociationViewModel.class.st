@@ -80,7 +80,10 @@ OPUmlAssociationViewModel >> descriptionActionSwitchSourceTarget [
 	self canSwitchSourceAndTarget ifFalse: [ ^ nil ].
 	description := OPMAActionDescription new.
 	description
-		action: [ self switchSourceAndTarget ];
+		action: [ :undoManager |
+				| command |
+				command := OPUmlSwitchAssociationEndsCommand viewModel: self.
+				undoManager ifNotNil: [ undoManager execute: command ] ifNil: [ command execute ] ];
 		label: 'Switch source/target';
 		priority: 9.05.
 	^ description

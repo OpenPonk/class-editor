@@ -661,6 +661,108 @@ OPUmlAssociationShapeTest >> testSwitchSourceAndTargetOnUnrenderedAssociationAnd
 ]
 
 { #category : 'tests' }
+OPUmlAssociationShapeTest >> testSwitchSourceAndTargetReversesWaypointsAndPreservesAttachedEdgeAnchors [
+
+	| diagram sourceShape targetShape relatorClass relatorShape attachedTargetEdge attachedSourceEdge anchorPosBefore sourceAnchorPosBefore unrenderedDiagram unrenderedHost unrenderedAttached |
+	diagram := OPOpenPonkDiagram new.
+	sourceShape := OPUmlClassShape new
+		               modelElement: element;
+		               owningElement: diagram;
+		               yourself.
+	targetShape := OPUmlClassShape new
+		               modelElement: comment;
+		               owningElement: diagram;
+		               yourself.
+	relatorClass := OPUMLClass new name: 'Relator'.
+	relatorShape := OPUmlClassShape new
+		                modelElement: relatorClass;
+		                owningElement: diagram;
+		                yourself.
+	sourceShape renderIn: canvas.
+	targetShape renderIn: canvas.
+	relatorShape renderIn: canvas.
+	sourceShape roassalShape translateTo: -120 @ 0.
+	targetShape roassalShape translateTo: 120 @ 0.
+	relatorShape roassalShape translateTo: 0 @ -140.
+
+	shape
+		modelElement: model;
+		source: sourceShape;
+		target: targetShape;
+		owningElement: diagram;
+		createOwnedElementsWithoutController;
+		renderIn: canvas.
+	shape roassalShape innerControlPoints: {
+			(-40 @ -80).
+			(40 @ 80) }.
+	shape roassalShape update.
+	shape updateFromRender.
+
+	attachedTargetEdge := OPUmlEdge new
+		                      source: relatorShape;
+		                      target: shape;
+		                      targetAnchorBalance: 0.25;
+		                      owningElement: diagram;
+		                      renderIn: canvas;
+		                      yourself.
+	attachedSourceEdge := OPUmlEdge new
+		                      source: shape;
+		                      target: relatorShape;
+		                      sourceAnchorBalance: 0.2;
+		                      owningElement: diagram;
+		                      renderIn: canvas;
+		                      yourself.
+
+	anchorPosBefore := attachedTargetEdge targetEndpointAnchor anchorShape position.
+	sourceAnchorPosBefore := attachedSourceEdge sourceEndpointAnchor anchorShape position.
+
+	shape switchSourceAndTarget.
+
+	self assert: shape roassalShape innerControlPoints equals: {
+			(40.0 @ 80.0).
+			(-40.0 @ -80.0) }.
+	self assert: shape waypoints equals: shape roassalShape controlPoints.
+	self assert: attachedTargetEdge targetAnchorBalance closeTo: 0.75.
+	self assert: attachedSourceEdge sourceAnchorBalance closeTo: 0.8.
+	self assert: attachedTargetEdge targetEndpointAnchor anchorShape position x closeTo: anchorPosBefore x.
+	self assert: attachedTargetEdge targetEndpointAnchor anchorShape position y closeTo: anchorPosBefore y.
+	self assert: attachedSourceEdge sourceEndpointAnchor anchorShape position x closeTo: sourceAnchorPosBefore x.
+	self assert: attachedSourceEdge sourceEndpointAnchor anchorShape position y closeTo: sourceAnchorPosBefore y.
+
+	shape switchSourceAndTarget.
+	self assert: shape roassalShape innerControlPoints equals: {
+			(-40.0 @ -80.0).
+			(40.0 @ 80.0) }.
+	self assert: attachedTargetEdge targetAnchorBalance closeTo: 0.25.
+	self assert: attachedSourceEdge sourceAnchorBalance closeTo: 0.2.
+
+	unrenderedDiagram := OPOpenPonkDiagram new.
+	unrenderedHost := OPUmlEdge new
+		                  source: sourceShape;
+		                  target: targetShape;
+		                  waypoints: {
+				                  (-70 @ 0).
+				                  (-20 @ -50).
+				                  (20 @ 50).
+				                  (70 @ 0) };
+		                  owningElement: unrenderedDiagram;
+		                  yourself.
+	unrenderedAttached := OPUmlEdge new
+		                      source: unrenderedHost;
+		                      target: relatorShape;
+		                      sourceAnchorBalance: 0.3;
+		                      owningElement: unrenderedDiagram;
+		                      yourself.
+	unrenderedHost switchSourceAndTarget.
+	self assert: unrenderedHost waypoints equals: {
+			(70 @ 0).
+			(20 @ 50).
+			(-20 @ -50).
+			(-70 @ 0) }.
+	self assert: unrenderedAttached sourceAnchorBalance closeTo: 0.7
+]
+
+{ #category : 'tests' }
 OPUmlAssociationShapeTest >> testSwitchSourceAndTargetWithFewerThanTwoMemberEndsSwapsEndpointsOnly [
 
 	| originalSource originalTarget |

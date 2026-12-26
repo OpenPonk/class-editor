@@ -80,17 +80,20 @@ OPUmlClassEditorPluginTest >> testImportToPackageImportsDirectAndNestedPackageFr
 
 	| presenter directSourcePackage nestedRootPackage innerPackage targetPackage memoryFile okAction capturedNotification |
 	presenter := StOpenFilePresenter new.
-	StOpenFilePresenter stub new willReturn: presenter.
+	(StOpenFilePresenter stub newApplication: Any) willReturn: presenter.
 	presenter stub open willReturn: nil.
+	(UIManager default stub confirm: Any label: Any) willReturn: true.
 
 	targetPackage := OPUMLPackage new name: 'Target'.
 	OPUmlClassEditorPlugin importToPackage: targetPackage.
 	okAction := presenter instVarNamed: #okAction.
+	capturedNotification := nil.
 
 	directSourcePackage := OPUMLPackage new name: 'DirectSource'.
 	directSourcePackage packagedElements
 		add: (OPUMLClass new name: 'Alpha');
-		add: (OPUMLClass new name: 'Beta').
+		add: (OPUMLClass new name: 'Beta');
+		add: OPUmlCommonTypesFactory new commonTypesPackage.
 	memoryFile := FileSystem memory / 'direct.xmi'.
 	memoryFile writeStreamDo: [ :stream | stream << (OPUmlModelWithAltSpecURIsSerializer new serializeModel: directSourcePackage) ].
 
@@ -98,7 +101,10 @@ OPUmlClassEditorPluginTest >> testImportToPackageImportsDirectAndNestedPackageFr
 		on: InformativeNotification
 		do: [ :notification | capturedNotification := notification messageText ].
 
-	self assertCollection: (targetPackage packagedElements collect: #name) hasSameElements: #( 'Alpha' 'Beta' ).
+	self assertCollection: (targetPackage packagedElements collect: #name) hasSameElements: {
+			'Alpha'.
+			'Beta'.
+			OPUmlCommonTypesFactory commonTypesPackageName }.
 	self
 		assert: (capturedNotification includesSubstring: 'direct.xmi')
 		description: 'Import must signal an informative notification with the file name'.
@@ -114,7 +120,205 @@ OPUmlClassEditorPluginTest >> testImportToPackageImportsDirectAndNestedPackageFr
 		on: InformativeNotification
 		do: [ :notification | capturedNotification := notification messageText ].
 
-	self assertCollection: (targetPackage packagedElements collect: #name) hasSameElements: #( 'Gamma' )
+	self assertCollection: (targetPackage packagedElements collect: #name) hasSameElements: {
+			'Gamma'.
+			OPUmlCommonTypesFactory commonTypesPackageName }
+]
+
+{ #category : 'tests' }
+OPUmlClassEditorPluginTest >> testImportToPackagePreservesCommonTypesCopiesProfilesRefreshesUiAndHandlesErrors [
+
+	| project rootPackage commonTypes openDiagram closedDiagram projectController diagramController mockOpenDialog capturedOkAction openCalled capturedApp confirmAnswers abortMessages refreshedTree profileAppliedCount contentReplacedCount mockProjectTree mockWorkbench sourceWithProfile fileWithProfile sourceReplacement fileReplacement invalidFile alphaClass betaClass createNoteCommand closedNote subPackage oldInner subFile duplicateUriSourcePackage emptyRootWithoutCommonTypes |
+	rootPackage := plugin newModel.
+	rootPackage name: 'Root'.
+	commonTypes := rootPackage nestedPackages detect: [ :each | each name = OPUmlCommonTypesFactory commonTypesPackageName ].
+	project := OPProject named: 'UmlImportTest'.
+	project addModel: rootPackage.
+	openDiagram := OPOpenPonkDiagram forModelElement: rootPackage.
+	closedDiagram := OPOpenPonkDiagram forModelElement: rootPackage.
+	project addDiagram: openDiagram.
+	project addDiagram: closedDiagram.
+	projectController := OPProjectController forProject: project.
+	diagramController := OPUmlPackageDiagramController new.
+	projectController addDiagramController: diagramController.
+	diagramController model: rootPackage.
+	diagramController diagramElement: openDiagram.
+	diagramController canvasPresenter: (OPHeadlessCanvasPresenter new
+			 canvas: RSCanvas new;
+			 yourself).
+
+	sourceWithProfile := OPUMLPackage new name: 'ImportedProfiled'.
+	sourceWithProfile profileApplications add: (OPUMLProfileApplication new
+			 appliedProfile: ClClockProfileFactory profile;
+			 yourself).
+	alphaClass := OPUMLClass new name: 'Alpha'.
+	alphaClass applyStereotype: ClClock new.
+	sourceWithProfile packagedElements add: alphaClass.
+	fileWithProfile := FileSystem memory root / 'uml-import-profiled.xmi'.
+	fileWithProfile writeStreamDo: [ :stream |
+		stream nextPutAll: (OPUmlModelWithAltSpecURIsSerializer new serializeModel: sourceWithProfile) ].
+
+	sourceReplacement := OPUMLPackage new name: 'ImportedReplacement'.
+	sourceReplacement profileApplications add: (OPUMLProfileApplication new
+			 appliedProfile: ClClockProfileFactory profile;
+			 yourself).
+	sourceReplacement packagedElements add: (OPUMLClass new name: 'Beta').
+	fileReplacement := FileSystem memory root / 'uml-import-replacement.xmi'.
+	fileReplacement writeStreamDo: [ :stream |
+		stream nextPutAll: (OPUmlModelWithAltSpecURIsSerializer new serializeModel: sourceReplacement) ].
+
+	invalidFile := FileSystem memory root / 'uml-import-broken.xmi'.
+	invalidFile writeStreamDo: [ :stream | stream nextPutAll: '<xmi:XMI><broken' ].
+
+	openCalled := false.
+	capturedApp := nil.
+	capturedOkAction := nil.
+	confirmAnswers := OrderedCollection new.
+	abortMessages := OrderedCollection new.
+	refreshedTree := 0.
+	profileAppliedCount := 0.
+	contentReplacedCount := 0.
+
+	mockOpenDialog := Mock new.
+	(StOpenFilePresenter stub newApplication: Any) will: [ :app |
+			capturedApp := app.
+			mockOpenDialog ].
+	(mockOpenDialog stub title: Any) willReturn: mockOpenDialog.
+	(mockOpenDialog stub extensions: Any named: Any) willReturn: mockOpenDialog.
+	(mockOpenDialog stub okAction: Any) will: [ :actionBlock | capturedOkAction := actionBlock ].
+	mockOpenDialog stub open will: [ openCalled := true ].
+	(UIManager default stub confirm: Any label: Any) will: [ :question :label | confirmAnswers removeFirst ].
+	(UIManager default stub abort: Any) will: [ :message | abortMessages add: message ].
+
+	mockProjectTree := Mock new.
+	mockProjectTree stub refresh will: [ refreshedTree := refreshedTree + 1 ].
+	mockWorkbench := Mock new.
+	mockWorkbench stub projectTree willReturn: mockProjectTree.
+
+	(projectController viewModelRegistry viewModelFor: rootPackage) announcer
+		when: OPUmlProfileApplied do: [ profileAppliedCount := profileAppliedCount + 1 ] for: self;
+		when: OPModelContentReplaced do: [ contentReplacedCount := contentReplacedCount + 1 ] for: self.
+
+	OPUmlClassEditorPlugin importToPackage: rootPackage inProjectController: projectController workbench: mockWorkbench.
+
+	self assert: openCalled description: 'importToPackage:inProjectController:workbench: must open file presenter'.
+	self assert: capturedApp identicalTo: OPApplication current.
+
+	"1. Root package with only CommonTypes imports without confirmation, preserves CommonTypes, and copies profiles"
+	[ capturedOkAction value: fileWithProfile ]
+		on: InformativeNotification
+		do: [ :notification | notification resume ].
+	self assertCollection: (rootPackage packagedElements collect: #name) hasSameElements: {
+			'Alpha'.
+			OPUmlCommonTypesFactory commonTypesPackageName }.
+	self
+		assert: (rootPackage nestedPackages includes: commonTypes)
+		description: 'Root CommonTypes package must be preserved when imported XMI omits it'.
+	self assert: rootPackage profileApplications size equals: 1.
+	self assert: profileAppliedCount equals: 1.
+	self assert: contentReplacedCount equals: 1.
+	self assert: refreshedTree equals: 1.
+	self deny: projectController undoManager canUndo description: 'Import must clear undo history'.
+
+	"2. Malformed XMI aborts cleanly without mutating package"
+	capturedOkAction value: invalidFile.
+	self assert: abortMessages size equals: 1.
+	self
+		assert: (abortMessages first includesSubstring: 'Failed to import XMI')
+		description: 'Invalid XMI must report failure via UIManager abort:'.
+	self assertCollection: (rootPackage packagedElements collect: #name) hasSameElements: {
+			'Alpha'.
+			OPUmlCommonTypesFactory commonTypesPackageName }.
+
+	"Show Alpha + Note on open diagram, Alpha + Note on closed diagram, and populate undo stack"
+	alphaClass := rootPackage packagedElements detect: [ :each | each name = 'Alpha' ].
+	diagramController showInDiagramModel: alphaClass.
+	createNoteCommand := OPCreateNodeCommand
+		                     controllerClass: OPNoteController
+		                     parentModel: rootPackage
+		                     diagramController: diagramController
+		                     position: 20 @ 20.
+	projectController undoManager inTransactionLabeled: 'Add note' do: [ projectController undoManager execute: createNoteCommand ].
+	OPUmlClassShape in: closedDiagram forModelElement: alphaClass.
+	closedNote := OPNote new.
+	closedNote owningElement: closedDiagram.
+
+	"3. Non-empty package with declined confirmation leaves everything untouched"
+	confirmAnswers add: false.
+	capturedOkAction value: fileReplacement.
+	self assertCollection: (rootPackage packagedElements collect: #name) hasSameElements: {
+			'Alpha'.
+			OPUmlCommonTypesFactory commonTypesPackageName }.
+	self assert: projectController undoManager canUndo description: 'Declined import must preserve undo history'.
+
+	"4. Confirmed replacement cleans stale shapes/ViewModels, preserves OPNote & CommonTypes, deduplicates profile, clears undo"
+	confirmAnswers add: true.
+	[ capturedOkAction value: fileReplacement ]
+		on: InformativeNotification
+		do: [ :notification | notification resume ].
+	self assertCollection: (rootPackage packagedElements collect: #name) hasSameElements: {
+			'Beta'.
+			OPUmlCommonTypesFactory commonTypesPackageName }.
+	self assert: rootPackage profileApplications size equals: 1.
+	self assert: profileAppliedCount equals: 1.
+	self assert: contentReplacedCount equals: 2.
+	self assert: refreshedTree equals: 2.
+	self assert: diagramController controllers size equals: 1.
+	self assert: diagramController controllers anyOne diagramElement isDiagramOnly description: 'OPNote must survive XMI replacement'.
+	self assert: closedDiagram ownedElements size equals: 1.
+	self assert: closedDiagram ownedElements first identicalTo: closedNote.
+	self
+		deny: (projectController viewModelRegistry hasViewModelFor: alphaClass)
+		description: 'Stale ViewModel for replaced class must be removed'.
+	self deny: projectController undoManager canUndo description: 'Confirmed replacement must clear undo history'.
+
+	"Profile deduplication also matches distinct OPUMLProfile instances sharing the same URI"
+	duplicateUriSourcePackage := OPUMLPackage new name: 'DupUri'.
+	duplicateUriSourcePackage profileApplications add: (OPUMLProfileApplication new
+			 appliedProfile: ClClockProfileFactory new createProfile;
+			 yourself).
+	self
+		deny: (OPUmlClassEditorPlugin mergeProfileApplicationsFrom: duplicateUriSourcePackage into: rootPackage)
+		description: 'Distinct profile instance with matching URI must not duplicate an applied profile'.
+	self assert: rootPackage profileApplications size equals: 1.
+
+	"Root package without CommonTypes returns nil from preservedCommonTypesFor:replacingWith:"
+	emptyRootWithoutCommonTypes := OPUMLPackage new name: 'BareRoot'.
+	self
+		assert: (OPUmlClassEditorPlugin preservedCommonTypesFor: emptyRootWithoutCommonTypes replacingWith: duplicateUriSourcePackage)
+		identicalTo: nil.
+
+	"5. Nested sub-package import cleans only sub-package shapes and preserves outer elements"
+	subPackage := OPUMLPackage new name: 'Sub'.
+	oldInner := OPUMLClass new name: 'OldInner'.
+	subPackage packagedElements add: oldInner.
+	rootPackage packagedElements add: subPackage.
+	betaClass := rootPackage packagedElements detect: [ :each | each name = 'Beta' ].
+	diagramController showInDiagramModel: betaClass.
+	diagramController showInDiagramModel: oldInner.
+
+	subFile := FileSystem memory root / 'uml-import-sub.xmi'.
+	subFile writeStreamDo: [ :stream |
+			stream nextPutAll: (OPUmlModelWithAltSpecURIsSerializer new serializeModel: (OPUMLPackage new
+						  name: 'SubSource';
+						  packagedElements: { (OPUMLClass new name: 'NewInner') };
+						  yourself)) ].
+	confirmAnswers add: true.
+	[
+		OPUmlClassEditorPlugin
+			importFile: subFile
+			intoPackage: subPackage
+			inProjectController: projectController
+			workbench: mockWorkbench ]
+		on: InformativeNotification
+		do: [ :notification | notification resume ].
+	self assertCollection: (subPackage packagedElements collect: #name) hasSameElements: #( 'NewInner' ).
+	self
+		deny: (diagramController controllers anySatisfy: [ :each | each model == oldInner ])
+		description: 'Replaced sub-package class must be removed from open diagram'.
+	self
+		assert: (diagramController controllers anySatisfy: [ :each | each model == betaClass ])
+		description: 'Outer sibling class on open diagram must be preserved'
 ]
 
 { #category : 'tests' }

@@ -69,10 +69,7 @@ OPUmlClassController >> createAttributeAdornmentBy: builder [
 				                        palette: self diagramController editor palette;
 				                        factory: [ OPUmlAttributeController new ].
 			self diagramController editor palette selectTool: creationToolInstance.
-			creationToolInstance whenCreated: [ :attributeCtrl |
-					attributeCtrl modelChanged.
-					attributeCtrl diagramController ifNotNil: [ :owningDiagramCtrl |
-						owningDiagramCtrl form ifNotNil: [ :form | form focusFirstInput ] ] ].
+			creationToolInstance whenCreated: [ :attributeController | attributeController modelChanged ].
 			creationToolInstance selectedControllers: { self } ]
 ]
 

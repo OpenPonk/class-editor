@@ -28,7 +28,7 @@ OPUmlClassControllerTest >> modelClass [
 { #category : 'tests - diagram' }
 OPUmlClassControllerTest >> testAdornmentsAndUnhookDiagramElement [
 
-	| mockWorkbench mockForm editor palette targetController selectable adornmentBoxes builder baseBuilder |
+	| mockWorkbench mockForm editor palette targetController selectable adornmentBoxes builder baseBuilder focusCalls |
 	controller createModelIn: diagramController model.
 	diagramController addController: controller.
 	controller
@@ -43,8 +43,9 @@ OPUmlClassControllerTest >> testAdornmentsAndUnhookDiagramElement [
 		createDiagramElement;
 		renderDiagramElement.
 
+	focusCalls := 0.
 	mockForm := Mock new.
-	mockForm stub focusFirstInput willReturn: nil.
+	mockForm stub focusFirstInput will: [ focusCalls := focusCalls + 1 ].
 	mockWorkbench := Mock new.
 	(mockWorkbench stub openFormOn: Any) willReturn: nil.
 	mockWorkbench stub form willReturn: mockForm.
@@ -64,6 +65,7 @@ OPUmlClassControllerTest >> testAdornmentsAndUnhookDiagramElement [
 
 	adornmentBoxes first announce: RSMouseLeftClick new.
 	self assert: controller model ownedAttributes size equals: 1.
+	self assert: focusCalls equals: 1.
 
 	adornmentBoxes second announce: RSMouseLeftClick new.
 	self assert: palette selectedTool class identicalTo: OPConnectionCreationTool.

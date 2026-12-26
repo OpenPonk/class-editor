@@ -28,15 +28,16 @@ OPUmlEnumerationControllerTest >> modelClass [
 { #category : 'tests - diagram' }
 OPUmlEnumerationControllerTest >> testLiteralAdornmentCreatesLiteral [
 
-	| mockWorkbench mockForm editor palette selectable adornmentBoxes |
+	| mockWorkbench mockForm editor palette selectable adornmentBoxes focusCalls |
 	controller createModelIn: diagramController model.
 	diagramController addController: controller.
 	controller
 		createDiagramElement;
 		renderDiagramElement.
 
+	focusCalls := 0.
 	mockForm := Mock new.
-	mockForm stub focusFirstInput willReturn: nil.
+	mockForm stub focusFirstInput will: [ focusCalls := focusCalls + 1 ].
 	mockWorkbench := Mock new.
 	(mockWorkbench stub openFormOn: Any) willReturn: nil.
 	mockWorkbench stub form willReturn: mockForm.
@@ -55,7 +56,8 @@ OPUmlEnumerationControllerTest >> testLiteralAdornmentCreatesLiteral [
 	self assert: adornmentBoxes size equals: 1.
 
 	adornmentBoxes first announce: RSMouseLeftClick new.
-	self assert: controller model ownedLiterals size equals: 1
+	self assert: controller model ownedLiterals size equals: 1.
+	self assert: focusCalls equals: 1
 ]
 
 { #category : 'tests - removing' }

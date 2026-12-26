@@ -297,6 +297,41 @@ OPUmlAssociationViewModelTest >> testModelTargetReturnsNilWhenFewerThanTwoEnds [
 ]
 
 { #category : 'tests' }
+OPUmlAssociationViewModelTest >> testSwitchSourceAndTargetActionIsUndoableAndRedoable [
+
+	| otherPackage projectController undoManager form switchButton firstEnd secondEnd switchCommand |
+	otherPackage := OPUMLPackage new name: 'Other'.
+	projectController := OPProjectController forProject: project.
+	undoManager := projectController undoManager.
+	viewModel := projectController viewModelRegistry viewModelFor: model.
+	firstEnd := model memberEnds first.
+	secondEnd := model memberEnds second.
+
+	form := OPPropertiesForm new.
+	form undoManager: undoManager.
+	form viewModel: viewModel.
+
+	switchButton := form components detect: [ :each |
+		                (each isKindOf: SpButtonPresenter) and: [ each label = 'Switch source/target' ] ].
+	switchButton click.
+
+	self assert: model memberEnds first identicalTo: secondEnd.
+	self assert: model memberEnds second identicalTo: firstEnd.
+	self assert: undoManager canUndo description: 'Switching association source and target must be recorded in undoManager'.
+	switchCommand := undoManager undoStack first.
+	self assert: (switchCommand affectsRootModel: rootModel) description: 'Switch command must affect its own root model'.
+	self deny: (switchCommand affectsRootModel: otherPackage) description: 'Switch command must not affect an unrelated root model'.
+
+	undoManager undo.
+	self assert: model memberEnds first identicalTo: firstEnd.
+	self assert: model memberEnds second identicalTo: secondEnd.
+
+	undoManager redo.
+	self assert: model memberEnds first identicalTo: secondEnd.
+	self assert: model memberEnds second identicalTo: firstEnd
+]
+
+{ #category : 'tests' }
 OPUmlAssociationViewModelTest >> testSwitchSourceAndTargetPreservesOwnedEndsAndOwningAssociation [
 
 	| firstEnd secondEnd |
@@ -319,7 +354,7 @@ OPUmlAssociationViewModelTest >> testSwitchSourceAndTargetPreservesOwnedEndsAndO
 { #category : 'tests' }
 OPUmlAssociationViewModelTest >> testSwitchSourceAndTargetSwapsEndsAndAnnouncesEvents [
 
-	| firstEnd secondEnd thirdEnd swappedCount rebuildCount actionDescription |
+	| firstEnd secondEnd thirdEnd swappedCount rebuildCount actionDescription detachedCommand |
 	firstEnd := model memberEnds first.
 	secondEnd := model memberEnds second.
 	thirdEnd := OPUMLProperty new
@@ -332,13 +367,16 @@ OPUmlAssociationViewModelTest >> testSwitchSourceAndTargetSwapsEndsAndAnnouncesE
 	viewModel announcer when: OPElementFormNeedsRebuild do: [ rebuildCount := rebuildCount + 1 ] for: self.
 
 	actionDescription := viewModel descriptionActionSwitchSourceTarget.
-	actionDescription action value.
+	actionDescription action value: nil.
 
 	self assert: model memberEnds first identicalTo: secondEnd.
 	self assert: model memberEnds second identicalTo: firstEnd.
 	self assert: (model memberEnds at: 3) identicalTo: thirdEnd.
 	self assert: swappedCount equals: 1.
-	self assert: rebuildCount equals: 1
+	self assert: rebuildCount equals: 1.
+
+	detachedCommand := OPUmlSwitchAssociationEndsCommand viewModel: (OPUmlAssociationViewModel new model: model).
+	self assert: (detachedCommand affectsRootModel: rootModel) description: 'Detached switch command falls back to affectsModel'
 ]
 
 { #category : 'tests' }

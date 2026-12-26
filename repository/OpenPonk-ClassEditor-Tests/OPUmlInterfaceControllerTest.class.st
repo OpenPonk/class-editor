@@ -30,7 +30,7 @@ OPUmlInterfaceControllerTest >> modelClass [
 { #category : 'tests' }
 OPUmlInterfaceControllerTest >> testAdornmentsCreateOperationAssociationAndGeneralization [
 
-	| mockWorkbench mockForm editor palette targetInterfaceController selectable adornmentBoxes |
+	| mockWorkbench mockForm editor palette targetInterfaceController selectable adornmentBoxes focusCalls |
 	controller createModelIn: diagramController model.
 	diagramController addController: controller.
 	controller
@@ -45,8 +45,9 @@ OPUmlInterfaceControllerTest >> testAdornmentsCreateOperationAssociationAndGener
 		createDiagramElement;
 		renderDiagramElement.
 
+	focusCalls := 0.
 	mockForm := Mock new.
-	mockForm stub focusFirstInput willReturn: nil.
+	mockForm stub focusFirstInput will: [ focusCalls := focusCalls + 1 ].
 	mockWorkbench := Mock new.
 	(mockWorkbench stub openFormOn: Any) willReturn: nil.
 	mockWorkbench stub form willReturn: mockForm.
@@ -66,6 +67,7 @@ OPUmlInterfaceControllerTest >> testAdornmentsCreateOperationAssociationAndGener
 
 	adornmentBoxes first announce: RSMouseLeftClick new.
 	self assert: controller model ownedOperations size equals: 1.
+	self assert: focusCalls equals: 1.
 
 	adornmentBoxes second announce: RSMouseLeftClick new.
 	self assert: palette selectedTool class identicalTo: OPConnectionCreationTool.
