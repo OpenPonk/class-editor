@@ -427,6 +427,37 @@ OPUmlAssociationViewModelTest >> testWriteMultiplicityFromTo [
 ]
 
 { #category : 'tests' }
+OPUmlAssociationViewModelTest >> testWriteMultiplicityReplacesWrongLiteralTypesForXmiRoundtrip [
+
+	| umlPackage umlClass property xmiString reloadedPackage reloadedClass reloadedProperty |
+	umlPackage := OPUMLPackage new name: 'MultiplicityTest'.
+	umlClass := OPUMLClass new name: 'Person'.
+	property := OPUMLProperty new
+		            name: 'items';
+		            lowerValue: (OPUMLLiteralUnlimitedNatural new value: 1);
+		            upperValue: (OPUMLLiteralInteger new value: 1);
+		            yourself.
+	umlClass ownedAttributes add: property.
+	umlPackage packagedElements add: umlClass.
+
+	viewModel writeMultiplicityFrom: '0..*' to: property.
+
+	self assert: property lowerValue class identicalTo: OPUMLLiteralInteger.
+	self assert: property lowerValue value equals: 0.
+	self assert: property upperValue class identicalTo: OPUMLLiteralUnlimitedNatural.
+	self assert: property upperValue value equals: '*'.
+
+	xmiString := OPUMLXMIWriter toString: umlPackage.
+	reloadedPackage := OPUMLXMIReader readFrom: xmiString readStream.
+	reloadedClass := reloadedPackage packagedElements detect: [ :each | each isKindOf: OPUMLClass ].
+	reloadedProperty := reloadedClass ownedAttributes first.
+	self assert: reloadedProperty lowerValue class identicalTo: OPUMLLiteralInteger.
+	self assert: reloadedProperty lowerValue value equals: 0.
+	self assert: reloadedProperty upperValue class identicalTo: OPUMLLiteralUnlimitedNatural.
+	self assert: reloadedProperty upperValue value equals: '*'
+]
+
+{ #category : 'tests' }
 OPUmlAssociationViewModelTest >> testWriteNavigabilityPreservesMemberEndsOrderAndOwnership [
 
 	| firstEnd secondEnd |

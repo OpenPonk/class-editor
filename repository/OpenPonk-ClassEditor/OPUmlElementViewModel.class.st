@@ -350,8 +350,8 @@ OPUmlElementViewModel >> writeMultiplicityFrom: aString to: aProperty [
 							          {
 								          aString asNumber.
 								          aString asNumber } ] ].
-	aProperty lowerValue ifNil: [ aProperty lowerValue: OPUMLLiteralInteger new ].
-	aProperty upperValue ifNil: [ aProperty upperValue: OPUMLLiteralUnlimitedNatural new ].
+	(aProperty lowerValue isKindOf: OPUMLLiteralInteger) ifFalse: [ aProperty lowerValue: OPUMLLiteralInteger new ].
+	(aProperty upperValue isKindOf: OPUMLLiteralUnlimitedNatural) ifFalse: [ aProperty upperValue: OPUMLLiteralUnlimitedNatural new ].
 	aProperty lowerValue value: values first.
 	aProperty upperValue value: values second
 ]
