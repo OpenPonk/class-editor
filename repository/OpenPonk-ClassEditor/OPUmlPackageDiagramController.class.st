@@ -112,7 +112,7 @@ OPUmlPackageDiagramController >> initializePalette: aPalette [
 OPUmlPackageDiagramController >> initializeProfile: aProfile palette: aPalette [
 
 	| stereotypes elements relationships isForRelationship isForClass |
-	stereotypes := (aProfile ownedStereotype reject: #isAbstract) sorted: [ :stereotypeA :stereotypeB |
+	stereotypes := ((OPUmlClassEditorPlugin allStereotypesInProfile: aProfile) reject: #isAbstract) sorted: [ :stereotypeA :stereotypeB |
 		               stereotypeA name < stereotypeB name ].
 	isForRelationship := [ :attribute |
 		                     (OPUMLXMISpecsStorage metaClassNamed: attribute type name) allParents anySatisfy: [ :parentMetaClass |

@@ -255,6 +255,41 @@ OPUmlElementViewModelTest >> testRemoveStereotypesInWhenEmptyAndPopulated [
 ]
 
 { #category : 'tests' }
+OPUmlElementViewModelTest >> testStereotypesInForIncludesNestedSubProfilesAndSkipsAbstract [
+
+	| outerProfile innerProfile nonProfilePackage concreteNestedStereotype abstractNestedStereotype umlClass classViewModel matchingStereotypes |
+	outerProfile := OPUMLProfile new name: 'OuterProfile'.
+	innerProfile := OPUMLProfile new name: 'InnerProfile'.
+	nonProfilePackage := OPUMLPackage new name: 'PlainPackage'.
+	concreteNestedStereotype := OPUMLStereotype new name: 'NestedClassTag'.
+	concreteNestedStereotype ownedAttributes add: (OPUMLProperty new
+			 name: 'base_Class';
+			 type: (OPUMLXMISpecsStorage metaClassNamed: 'Class');
+			 yourself).
+	abstractNestedStereotype := OPUMLStereotype new
+		                            name: 'AbstractNestedTag';
+		                            isAbstract: true;
+		                            yourself.
+	abstractNestedStereotype ownedAttributes add: (OPUMLProperty new
+			 name: 'base_Class';
+			 type: (OPUMLXMISpecsStorage metaClassNamed: 'Class');
+			 yourself).
+	innerProfile packagedElements
+		add: concreteNestedStereotype;
+		add: abstractNestedStereotype.
+	outerProfile packagedElements
+		add: innerProfile;
+		add: nonProfilePackage.
+
+	umlClass := OPUMLClass new name: 'DomainEntity'.
+	classViewModel := OPUmlClassViewModel new model: umlClass.
+
+	matchingStereotypes := classViewModel stereotypesIn: outerProfile for: umlClass.
+	self assertCollection: (matchingStereotypes collect: #name) hasSameElements: #( 'NestedClassTag' ).
+	self assertEmpty: (OPUmlClassEditorPlugin allStereotypesInProfile: nil)
+]
+
+{ #category : 'tests' }
 OPUmlElementViewModelTest >> testStereotypesInForUsesPassedModelArgument [
 
 	| umlPackage umlClass packageViewModel matchingStereotypes |

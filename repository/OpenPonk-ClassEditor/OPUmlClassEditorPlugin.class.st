@@ -9,6 +9,15 @@ Class {
 	#tag : 'Plugin'
 }
 
+{ #category : 'accessing' }
+OPUmlClassEditorPlugin class >> allStereotypesInProfile: aProfile [
+
+	| stereotypes |
+	stereotypes := Set new.
+	self collectStereotypesFromProfile: aProfile into: stereotypes visited: IdentitySet new.
+	^ stereotypes
+]
+
 { #category : 'importing' }
 OPUmlClassEditorPlugin class >> cleanDiagramsForRoot: aRootModel removingElements: oldElements inProjectController: aProjectController [
 
@@ -52,6 +61,17 @@ OPUmlClassEditorPlugin class >> collectReplacedElementsIn: aPackage excluding: p
 ]
 
 { #category : 'accessing' }
+OPUmlClassEditorPlugin class >> collectStereotypesFromProfile: aProfile into: aCollection visited: aVisitedSet [
+
+	(aProfile isNil or: [ aVisitedSet includes: aProfile ]) ifTrue: [ ^ self ].
+	aVisitedSet add: aProfile.
+	aCollection addAll: aProfile ownedStereotype.
+	aProfile nestedPackages
+		select: [ :eachPackage | eachPackage oclIsKindOf: #Profile ]
+		thenDo: [ :eachSubProfile | self collectStereotypesFromProfile: eachSubProfile into: aCollection visited: aVisitedSet ]
+]
+
+{ #category : 'accessing' }
 OPUmlClassEditorPlugin class >> defaultProfiles [
 	^ {}
 ]
@@ -81,12 +101,13 @@ OPUmlClassEditorPlugin class >> hasUserElementsInPackage: aPackage [
 { #category : 'importing' }
 OPUmlClassEditorPlugin class >> importFile: aFile intoPackage: aPackage inProjectController: aProjectController workbench: aWorkbench [
 
-	| importedModel preservedCommonTypes oldElements newPackagedElements profilesChanged rootModel |
+	| outerModel importedModel preservedCommonTypes oldElements newPackagedElements profilesChanged innerProfilesChanged rootModel |
 	importedModel := [ OPUMLXMIReader read: aFile contents ]
 		                 on: Error
 		                 do: [ :error |
 				                 UIManager default abort: 'Failed to import XMI: ' , error messageText.
 				                 ^ self ].
+	outerModel := importedModel.
 	(importedModel packagedElements size = 1 and: [ importedModel packagedElements first oclIsKindOf: #Package ]) ifTrue: [
 		importedModel := importedModel packagedElements first ].
 	((self hasUserElementsInPackage: aPackage) and: [
@@ -97,7 +118,10 @@ OPUmlClassEditorPlugin class >> importFile: aFile intoPackage: aPackage inProjec
 	newPackagedElements := OrderedCollection withAll: importedModel packagedElements copy.
 	preservedCommonTypes ifNotNil: [ newPackagedElements add: preservedCommonTypes ].
 	aPackage packagedElements: newPackagedElements.
-	profilesChanged := self mergeProfileApplicationsFrom: importedModel into: aPackage.
+	profilesChanged := self mergeProfileApplicationsFrom: outerModel into: aPackage.
+	importedModel == outerModel ifFalse: [
+			innerProfilesChanged := self mergeProfileApplicationsFrom: importedModel into: aPackage.
+			profilesChanged := profilesChanged or: [ innerProfilesChanged ] ].
 	aProjectController ifNotNil: [
 			rootModel := aPackage.
 			[ rootModel owner isNotNil ] whileTrue: [ rootModel := rootModel owner ].

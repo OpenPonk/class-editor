@@ -249,6 +249,98 @@ OPUmlProfileGeneratorWizardTest >> testProfileSetterAndUnnamedProfileDefaults [
 ]
 
 { #category : 'tests' }
+OPUmlProfileGeneratorWizardTest >> testValidationDisablesGenerateForBlankProfileNameAndInvalidElementNames [
+
+	| blankProfile blankWizard profile stereotype baseAttribute customAttribute enumeration literal wizard |
+	self assert: OPUmlProfileGeneratorWizard new invalidProfileElementMessage identicalTo: nil.
+	blankProfile := OPUMLProfile new
+		                name: '   ';
+		                URI: 'https://example.org/blank/1.0';
+		                yourself.
+	blankWizard := OPUmlProfileGeneratorWizard on: blankProfile.
+	blankWizard prefixInput text: 'Blank'.
+	blankWizard packageInput text: 'Blank-Profile'.
+	self
+		deny: blankWizard generateButton isEnabled
+		description: 'Generate button must be disabled when profile name is blank even with manual inputs'.
+	self
+		assert: (blankWizard validationLabel label includesSubstring: 'Profile name is required')
+		description: 'Validation label must explain that profile name is required'.
+	self
+		should: [ blankWizard generateChanges ]
+		raise: AssertionFailure
+		description: 'generateChanges must reject a blank profile name'.
+
+	profile := OPUMLProfile new
+		           name: 'Security Profile';
+		           URI: 'https://example.org/security/1.0';
+		           yourself.
+	stereotype := OPUMLStereotype new name: 'Access Control'.
+	baseAttribute := OPUMLProperty new name: 'base_Class'.
+	customAttribute := OPUMLProperty new name: 'my prop'.
+	stereotype ownedAttributes
+		add: baseAttribute;
+		add: customAttribute.
+	enumeration := OPUMLEnumeration new name: 'Security Level'.
+	literal := OPUMLEnumerationLiteral new name: 'High Priority'.
+	enumeration ownedLiterals add: literal.
+	profile packagedElements
+		add: stereotype;
+		add: enumeration.
+
+	wizard := OPUmlProfileGeneratorWizard on: profile.
+	self deny: wizard generateButton isEnabled description: 'Spaced stereotype name must disable Generate'.
+	self
+		assert: (wizard validationLabel label includesSubstring: 'Stereotype ''Access Control''')
+		description: 'Validation label must identify the invalid stereotype name'.
+	self
+		should: [ wizard generateChanges ]
+		raise: AssertionFailure
+		description: 'generateChanges must reject invalid stereotype name'.
+
+	stereotype name: ''.
+	wizard := OPUmlProfileGeneratorWizard on: profile.
+	self deny: wizard generateButton isEnabled description: 'Empty stereotype name must disable Generate'.
+	self
+		assert: (wizard validationLabel label includesSubstring: 'Stereotype name is required')
+		description: 'Validation label must explain missing stereotype name'.
+
+	stereotype name: '123Tag'.
+	wizard := OPUmlProfileGeneratorWizard on: profile.
+	self deny: wizard generateButton isEnabled description: 'Digit-leading stereotype name must disable Generate'.
+
+	stereotype name: 'Access-Control'.
+	wizard := OPUmlProfileGeneratorWizard on: profile.
+	self deny: wizard generateButton isEnabled description: 'Hyphenated stereotype name must disable Generate'.
+
+	stereotype name: 'Access_Control'.
+	wizard := OPUmlProfileGeneratorWizard on: profile.
+	self deny: wizard generateButton isEnabled description: 'Spaced stereotype attribute name must disable Generate'.
+	self
+		assert: (wizard validationLabel label includesSubstring: 'Stereotype attribute ''my prop''')
+		description: 'Validation label must identify the invalid stereotype attribute name'.
+
+	customAttribute name: 'my_prop'.
+	wizard := OPUmlProfileGeneratorWizard on: profile.
+	self deny: wizard generateButton isEnabled description: 'Spaced enumeration name must disable Generate'.
+	self
+		assert: (wizard validationLabel label includesSubstring: 'Enumeration ''Security Level''')
+		description: 'Validation label must identify the invalid enumeration name'.
+
+	enumeration name: 'Security_Level'.
+	wizard := OPUmlProfileGeneratorWizard on: profile.
+	self deny: wizard generateButton isEnabled description: 'Spaced enumeration literal name must disable Generate'.
+	self
+		assert: (wizard validationLabel label includesSubstring: 'Enumeration literal ''High Priority''')
+		description: 'Validation label must identify the invalid enumeration literal name'.
+
+	literal name: 'High_Priority'.
+	wizard := OPUmlProfileGeneratorWizard on: profile.
+	self assert: wizard generateButton isEnabled description: 'Valid identifier names with underscores must enable Generate'.
+	self assertEmpty: wizard validationLabel label
+]
+
+{ #category : 'tests' }
 OPUmlProfileGeneratorWizardTest >> testValidationDisablesGenerateForInvalidPrefixPackageAndUri [
 
 	| profile wizard |

@@ -76,6 +76,76 @@ OPUmlClassEditorPluginTest >> testIcon [
 ]
 
 { #category : 'tests' }
+OPUmlClassEditorPluginTest >> testImportFilePreservesOuterAndInnerProfileApplicationsWhenUnwrappingSinglePackage [
+
+	| rootPackage project projectController profileAppliedCount outerSource innerSource personClass outerOnlyFile bothProfilesFile targetRoot targetInner |
+	rootPackage := plugin newModel.
+	rootPackage name: 'TargetRoot'.
+	project := OPProject named: 'UmlWrappedImportTest'.
+	project addModel: rootPackage.
+	projectController := OPProjectController forProject: project.
+	profileAppliedCount := 0.
+	(projectController viewModelRegistry viewModelFor: rootPackage) announcer
+		when: OPUmlProfileApplied
+		do: [ profileAppliedCount := profileAppliedCount + 1 ]
+		for: self.
+
+	outerSource := OPUMLPackage new name: 'OuterWrapper'.
+	outerSource profileApplications add: (OPUMLProfileApplication new
+			 appliedProfile: ClClockProfileFactory profile;
+			 yourself).
+	innerSource := OPUMLPackage new name: 'DomainPkg'.
+	personClass := OPUMLClass new name: 'Person'.
+	personClass applyStereotype: ClClock new.
+	innerSource packagedElements add: personClass.
+	outerSource packagedElements add: innerSource.
+
+	outerOnlyFile := FileSystem memory root / 'wrapped-outer-profile.xmi'.
+	outerOnlyFile writeStreamDo: [ :stream |
+		stream nextPutAll: (OPUmlModelWithAltSpecURIsSerializer new serializeModel: outerSource) ].
+
+	[
+		OPUmlClassEditorPlugin
+			importFile: outerOnlyFile
+			intoPackage: rootPackage
+			inProjectController: projectController
+			workbench: nil ]
+		on: InformativeNotification
+		do: [ :notification | notification resume ].
+
+	self assertCollection: (rootPackage packagedElements collect: #name) hasSameElements: {
+			'Person'.
+			OPUmlCommonTypesFactory commonTypesPackageName }.
+	self
+		assertCollection: (rootPackage profileApplications collect: [ :each | each appliedProfile URI ])
+		hasSameElements: { ClClockProfileFactory profile URI }.
+	self assert: profileAppliedCount equals: 1.
+
+	innerSource profileApplications add: (OPUMLProfileApplication new
+			 appliedProfile: IPIssuesProfileFactory profile;
+			 yourself).
+	bothProfilesFile := FileSystem memory root / 'wrapped-both-profiles.xmi'.
+	bothProfilesFile writeStreamDo: [ :stream |
+		stream nextPutAll: (OPUmlModelWithAltSpecURIsSerializer new serializeModel: outerSource) ].
+
+	targetRoot := OPUMLPackage new name: 'FreshTarget'.
+	[
+		OPUmlClassEditorPlugin
+			importFile: bothProfilesFile
+			intoPackage: targetRoot
+			inProjectController: nil
+			workbench: nil ]
+		on: InformativeNotification
+		do: [ :notification | notification resume ].
+
+	targetInner := targetRoot packagedElements detect: [ :each | each name = 'Person' ].
+	self assertCollection: (targetInner appliedStereotypes collect: #umlClassName) hasSameElements: #( #Clock ).
+	self assertCollection: (targetRoot profileApplications collect: [ :each | each appliedProfile URI ]) hasSameElements: {
+			ClClockProfileFactory profile URI.
+			IPIssuesProfileFactory profile URI }
+]
+
+{ #category : 'tests' }
 OPUmlClassEditorPluginTest >> testImportToPackageImportsDirectAndNestedPackageFromXmi [
 
 	| presenter directSourcePackage nestedRootPackage innerPackage targetPackage memoryFile okAction capturedNotification |

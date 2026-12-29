@@ -63,6 +63,14 @@ OPUmlProfileGeneratorWizard class >> openOn: aProfile [
 	^ (self on: aProfile) open
 ]
 
+{ #category : 'testing' }
+OPUmlProfileGeneratorWizard >> canGenerate [
+
+	^ self isValidClassPrefix and: [
+			  self isValidPackageName and: [
+				  self isValidProfileUri and: [ self isValidProfileName and: [ self invalidProfileElementMessage isNil ] ] ] ]
+]
+
 { #category : 'accessing' }
 OPUmlProfileGeneratorWizard >> classPrefix [
 
@@ -131,7 +139,7 @@ OPUmlProfileGeneratorWizard >> generateButton [
 OPUmlProfileGeneratorWizard >> generateChanges [
 
 	| generator targetPrefix targetPackage targetUri |
-	self assert: (self isValidClassPrefix and: [ self isValidPackageName and: [ self isValidProfileUri ] ]).
+	self assert: self canGenerate.
 	targetPrefix := self classPrefix.
 	targetPackage := self packageName.
 	targetUri := self profileUri.
@@ -192,10 +200,51 @@ OPUmlProfileGeneratorWizard >> initializeWindow: aWindow [
 		initialExtent: 500 @ 195
 ]
 
+{ #category : 'accessing' }
+OPUmlProfileGeneratorWizard >> invalidIdentifierMessageForKind: aKindString name: aName [
+
+	^ String streamContents: [ :stream |
+			  stream << aKindString.
+			  (aName isNil or: [ aName isEmpty ])
+				  ifTrue: [ stream << ' name is required and ' ]
+				  ifFalse: [
+						  stream << ' '''.
+						  stream << aName.
+						  stream << ''' ' ].
+			  stream << 'must start with an ASCII letter and use only ASCII letters, digits, and underscores.' ]
+]
+
+{ #category : 'accessing' }
+OPUmlProfileGeneratorWizard >> invalidProfileElementMessage [
+
+	profile ifNil: [ ^ nil ].
+	profile ownedStereotypes do: [ :eachStereotype |
+			(self isValidIdentifierName: eachStereotype name) ifFalse: [
+				^ self invalidIdentifierMessageForKind: 'Stereotype' name: eachStereotype name ].
+			eachStereotype ownedAttributes
+				reject: [ :eachAttribute | eachAttribute name isNotNil and: [ eachAttribute name beginsWith: 'base_' ] ]
+				thenDo: [ :eachAttribute |
+						(self isValidIdentifierName: eachAttribute name) ifFalse: [
+							^ self invalidIdentifierMessageForKind: 'Stereotype attribute' name: eachAttribute name ] ] ].
+	profile packagedElements select: [ :each | each oclIsKindOf: #Enumeration ] thenDo: [ :eachEnumeration |
+			(self isValidIdentifierName: eachEnumeration name) ifFalse: [
+				^ self invalidIdentifierMessageForKind: 'Enumeration' name: eachEnumeration name ].
+			eachEnumeration ownedLiterals do: [ :eachLiteral |
+					(self isValidIdentifierName: eachLiteral name) ifFalse: [
+						^ self invalidIdentifierMessageForKind: 'Enumeration literal' name: eachLiteral name ] ] ].
+	^ nil
+]
+
 { #category : 'testing' }
 OPUmlProfileGeneratorWizard >> isAsciiAlphaNumeric: aCharacter [
 
 	^ (self isAsciiLetter: aCharacter) or: [ aCharacter between: $0 and: $9 ]
+]
+
+{ #category : 'testing' }
+OPUmlProfileGeneratorWizard >> isAsciiIdentifierCharacter: aCharacter [
+
+	^ (self isAsciiAlphaNumeric: aCharacter) or: [ aCharacter = $_ ]
 ]
 
 { #category : 'testing' }
@@ -214,11 +263,25 @@ OPUmlProfileGeneratorWizard >> isValidClassPrefix [
 ]
 
 { #category : 'testing' }
+OPUmlProfileGeneratorWizard >> isValidIdentifierName: aString [
+
+	^ aString isNotNil and: [
+			  aString isNotEmpty and: [
+				  (self isAsciiLetter: aString first) and: [ aString allSatisfy: [ :character | self isAsciiIdentifierCharacter: character ] ] ] ]
+]
+
+{ #category : 'testing' }
 OPUmlProfileGeneratorWizard >> isValidPackageName [
 
 	| targetPackage |
 	targetPackage := self packageName.
 	^ targetPackage isNotEmpty and: [ targetPackage noneSatisfy: #isSeparator ]
+]
+
+{ #category : 'testing' }
+OPUmlProfileGeneratorWizard >> isValidProfileName [
+
+	^ profile isNotNil and: [ profile name isNotNil and: [ profile name trimBoth isNotEmpty ] ]
 ]
 
 { #category : 'testing' }
@@ -298,7 +361,7 @@ OPUmlProfileGeneratorWizard >> setModelBeforeInitialization: aProfile [
 { #category : 'initialization' }
 OPUmlProfileGeneratorWizard >> updateGenerateButtonState [
 
-	generateButton enabled: (self isValidClassPrefix and: [ self isValidPackageName and: [ self isValidProfileUri ] ]).
+	generateButton enabled: self canGenerate.
 	validationLabel label: self validationMessage
 ]
 
@@ -327,6 +390,8 @@ OPUmlProfileGeneratorWizard >> validationMessage [
 			^ self profileUri
 				  ifEmpty: [ 'Profile URI is required to save and reload models using this profile.' ]
 				  ifNotEmpty: [ 'Profile URI must not contain whitespace.' ] ].
+	self isValidProfileName ifFalse: [ ^ 'Profile name is required.' ].
+	self invalidProfileElementMessage ifNotNil: [ :elementMessage | ^ elementMessage ].
 	self hasExistingProfileUri ifFalse: [ ^ 'Profile has no URI; the Profile URI above will be assigned when generating.' ].
 	^ ''
 ]

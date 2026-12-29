@@ -204,6 +204,46 @@ OPUmlPackageDiagramControllerTest >> testInitializeProfilePaletteCreatesClassAnd
 ]
 
 { #category : 'tests' }
+OPUmlPackageDiagramControllerTest >> testInitializeProfilePaletteIncludesNestedSubProfileStereotypes [
+
+	| outerProfile innerProfile nestedClassStereotype nestedRelationStereotype abstractNestedStereotype palette editor |
+	outerProfile := OPUMLProfile new name: 'OuterProfile'.
+	innerProfile := OPUMLProfile new name: 'InnerProfile'.
+	nestedClassStereotype := OPUMLStereotype new name: 'NestedEntity'.
+	nestedClassStereotype ownedAttributes add: (OPUMLProperty new
+			 name: 'base_Class';
+			 type: (OPUMLClass new name: 'Class');
+			 yourself).
+	nestedRelationStereotype := OPUMLStereotype new name: 'NestedLink'.
+	nestedRelationStereotype ownedAttributes add: (OPUMLProperty new
+			 name: 'base_Association';
+			 type: (OPUMLClass new name: 'Association');
+			 yourself).
+	abstractNestedStereotype := OPUMLStereotype new
+		                            name: 'AbstractNested';
+		                            isAbstract: true;
+		                            yourself.
+	abstractNestedStereotype ownedAttributes add: (OPUMLProperty new
+			 name: 'base_Class';
+			 type: (OPUMLClass new name: 'Class');
+			 yourself).
+	innerProfile packagedElements
+		add: nestedClassStereotype;
+		add: nestedRelationStereotype;
+		add: abstractNestedStereotype.
+	outerProfile packagedElements add: innerProfile.
+	controller model profileApplications add: (OPUMLProfileApplication new appliedProfile: outerProfile).
+
+	editor := OPEditor on: OPUmlClassEditorPlugin new.
+	palette := editor palette.
+	controller editor: editor.
+	palette createPaletteFor: controller.
+
+	self assertCollection: (palette entries collect: #label) includesAll: #( 'NestedEntity' 'NestedLink' ).
+	self denyCollection: (palette entries collect: #label) includesAny: #( 'AbstractNested' )
+]
+
+{ #category : 'tests' }
 OPUmlPackageDiagramControllerTest >> testIsSystemModelReturnsFalseWithoutViewModel [
 
 	self

@@ -345,7 +345,7 @@ OPUmlElementViewModel >> removeStereotypesIn: aModel [
 { #category : 'stereotypes' }
 OPUmlElementViewModel >> stereotypesIn: aProfile for: aModel [
 
-	^ (aProfile ownedStereotype reject: #isAbstract) select: [ :stereo |
+	^ ((OPUmlClassEditorPlugin allStereotypesInProfile: aProfile) reject: #isAbstract) select: [ :stereo |
 			  stereo allAttributes anySatisfy: [ :each |
 				  each name isNotNil and: [
 					  (each name beginsWith: 'base_') and: [ each type isNotNil and: [ aModel oclIsKindOf: each type name ] ] ] ] ]
