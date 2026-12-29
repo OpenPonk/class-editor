@@ -116,6 +116,33 @@ OPUmlPropertyMagritteDescriptionsTest >> testDescriptionDefaultValueEdgeCases [
 ]
 
 { #category : 'tests' }
+OPUmlPropertyMagritteDescriptionsTest >> testDescriptionMultiplicityValidatesValidAndRejectsInvalidStrings [
+
+	| multiplicityDescription invalidInputs validCases |
+	multiplicityDescription := descriptions descriptionMultiplicity.
+	invalidInputs := { nil. ''. '   '. 'abc'. '0..'. '..1'. '*..*'. '2..1'. '-1..2'. '1.5'. '1..2..3'. '1..2.5'. '1e2' }.
+	invalidInputs do: [ :eachInvalid |
+			self
+				should: [ multiplicityDescription validate: eachInvalid ]
+				raise: MAValidationError
+				description: 'Invalid multiplicity input must raise MAValidationError' ].
+
+	validCases := {
+		              (' 1..*' -> #( 1 '*' )).
+		              ('1.. *' -> #( 1 '*' )).
+		              (' 0 .. 5 ' -> #( 0 5 )).
+		              (' * ' -> #( 0 '*' )).
+		              (' 4 ' -> #( 4 4 )).
+		              ('0' -> #( 0 0 )).
+		              ('0..0' -> #( 0 0 )) }.
+	validCases do: [ :eachPair |
+			multiplicityDescription validate: eachPair key.
+			multiplicityDescription accessor write: eachPair key to: viewModel.
+			self assert: secondEnd lowerBound equals: eachPair value first.
+			self assert: secondEnd upperBound equals: eachPair value second ]
+]
+
+{ #category : 'tests' }
 OPUmlPropertyMagritteDescriptionsTest >> testDescriptionType [
 
 	| typeDescription accessor |

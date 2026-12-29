@@ -21,8 +21,58 @@ OPUmlElementViewModel class >> isAbstract [
 	^ self = OPUmlElementViewModel
 ]
 
+{ #category : 'testing' }
+OPUmlElementViewModel class >> isValidMultiplicityString: aString [
+
+	self parseMultiplicityString: aString ifInvalid: [ ^ false ].
+	^ true
+]
+
 { #category : 'accessing' }
 OPUmlElementViewModel class >> modelClass [ ^ OPUMLElement
+]
+
+{ #category : 'private' }
+OPUmlElementViewModel class >> parseMultiplicityRange: aString ifInvalid: anInvalidBlock [
+
+	| parts lower upperPart upper |
+	parts := aString splitOn: '..'.
+	parts size = 2 ifFalse: [ ^ anInvalidBlock value ].
+	lower := self parseNonNegativeInteger: parts first ifInvalid: [ ^ anInvalidBlock value ].
+	upperPart := parts second trimBoth.
+	upperPart = '*' ifTrue: [
+			^ {
+				  lower.
+				  '*' } ].
+	upper := self parseNonNegativeInteger: upperPart ifInvalid: [ ^ anInvalidBlock value ].
+	upper < lower ifTrue: [ ^ anInvalidBlock value ].
+	^ {
+		  lower.
+		  upper }
+]
+
+{ #category : 'parsing' }
+OPUmlElementViewModel class >> parseMultiplicityString: aString ifInvalid: anInvalidBlock [
+
+	| trimmed singleValue |
+	aString isString ifFalse: [ ^ anInvalidBlock value ].
+	trimmed := aString trimBoth.
+	trimmed ifEmpty: [ ^ anInvalidBlock value ].
+	trimmed = '*' ifTrue: [ ^ #( 0 '*' ) ].
+	(trimmed includesSubstring: '..') ifTrue: [ ^ self parseMultiplicityRange: trimmed ifInvalid: anInvalidBlock ].
+	singleValue := self parseNonNegativeInteger: trimmed ifInvalid: [ ^ anInvalidBlock value ].
+	^ {
+		  singleValue.
+		  singleValue }
+]
+
+{ #category : 'private' }
+OPUmlElementViewModel class >> parseNonNegativeInteger: aString ifInvalid: anInvalidBlock [
+
+	| trimmed |
+	trimmed := aString trimBoth.
+	(trimmed isNotEmpty and: [ trimmed allSatisfy: #isDigit ]) ifFalse: [ ^ anInvalidBlock value ].
+	^ trimmed asInteger
 ]
 
 { #category : 'enumerating' }
@@ -334,22 +384,9 @@ OPUmlElementViewModel >> validationFailedPropertyWithoutOwner: aProperty [
 OPUmlElementViewModel >> writeMultiplicityFrom: aString to: aProperty [
 
 	| values |
-	(aString includesSubstring: '..')
-		ifTrue: [
-				| split |
-				split := aString splitOn: '..'.
-				values := {
-					          split first asNumber.
-					          (split second = '*'
-						           ifTrue: [ '*' ]
-						           ifFalse: [ split second asNumber ]) } ]
-		ifFalse: [
-				values := aString = '*'
-					          ifTrue: [ #( 0 '*' ) ]
-					          ifFalse: [
-							          {
-								          aString asNumber.
-								          aString asNumber } ] ].
+	values := self class
+		          parseMultiplicityString: aString
+		          ifInvalid: [ MAValidationError signal: 'Invalid multiplicity: ' , aString asString ].
 	(aProperty lowerValue isKindOf: OPUMLLiteralInteger) ifFalse: [ aProperty lowerValue: OPUMLLiteralInteger new ].
 	(aProperty upperValue isKindOf: OPUMLLiteralUnlimitedNatural) ifFalse: [ aProperty upperValue: OPUMLLiteralUnlimitedNatural new ].
 	aProperty lowerValue value: values first.

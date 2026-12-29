@@ -380,6 +380,135 @@ OPUmlAssociationViewModelTest >> testSwitchSourceAndTargetSwapsEndsAndAnnouncesE
 ]
 
 { #category : 'tests' }
+OPUmlAssociationViewModelTest >> testUndoDeletionOfConnectedClassifierPreservesNavigableAssociationEndOrder [
+
+	| testProject rootPackage classA classB association sourceEnd targetEnd projectController associationViewModel undoManager |
+	testProject := OPProject named: 'ClassifierDeleteAssocOrderTest'.
+	rootPackage := OPUMLPackage new
+		               name: 'Root';
+		               yourself.
+	classA := OPUMLClass new
+		          name: 'ClassA';
+		          yourself.
+	classB := OPUMLClass new
+		          name: 'ClassB';
+		          yourself.
+	association := OPUMLAssociation new
+		               name: 'link';
+		               yourself.
+	sourceEnd := OPUMLProperty new
+		             name: 'sourceEnd';
+		             type: classA;
+		             owningAssociation: association;
+		             yourself.
+	targetEnd := OPUMLProperty new
+		             name: 'targetEnd';
+		             type: classB;
+		             owningAssociation: association;
+		             yourself.
+	rootPackage packagedElements
+		add: classA;
+		add: classB;
+		add: association.
+	testProject addModel: rootPackage.
+	projectController := OPProjectController forProject: testProject.
+	associationViewModel := projectController viewModelRegistry viewModelFor: association.
+	undoManager := projectController undoManager.
+
+	associationViewModel writeNavigability: true to: sourceEnd.
+	undoManager inTransaction: [
+		undoManager execute: (OPRemoveModelElementCommand model: classA projectController: projectController) ].
+	undoManager undo.
+	self assert: (association memberEnds collect: #name as: Array) equals: #( 'sourceEnd' 'targetEnd' ).
+
+	undoManager inTransaction: [
+		undoManager execute: (OPRemoveModelElementCommand model: classB projectController: projectController) ].
+	undoManager undo.
+	self assert: (association memberEnds collect: #name as: Array) equals: #( 'sourceEnd' 'targetEnd' ).
+
+	associationViewModel writeNavigability: true to: targetEnd.
+	undoManager inTransaction: [
+		undoManager execute: (OPRemoveModelElementCommand model: association projectController: projectController) ].
+	undoManager undo.
+	self assert: (association memberEnds collect: #name as: Array) equals: #( 'sourceEnd' 'targetEnd' ).
+
+	associationViewModel writeNavigability: false to: sourceEnd.
+	undoManager inTransaction: [
+		undoManager execute: (OPRemoveModelElementCommand model: association projectController: projectController) ].
+	undoManager undo.
+	self assert: (association memberEnds collect: #name as: Array) equals: #( 'sourceEnd' 'targetEnd' )
+]
+
+{ #category : 'tests' }
+OPUmlAssociationViewModelTest >> testUndoDeletionOfSourceNavigableAssociationPreservesMemberEndsOrderAndDirection [
+
+	| testProject rootPackage classA classB association sourceEnd targetEnd diagram projectController diagramController associationViewModel undoManager associationShape |
+	testProject := OPProject named: 'SourceNavigableUndoTest'.
+	rootPackage := OPUMLPackage new
+		               name: 'Root';
+		               yourself.
+	classA := OPUMLClass new
+		          name: 'ClassA';
+		          yourself.
+	classB := OPUMLClass new
+		          name: 'ClassB';
+		          yourself.
+	association := OPUMLAssociation new
+		               name: 'link';
+		               yourself.
+	sourceEnd := OPUMLProperty new
+		             name: 'sourceEnd';
+		             type: classA;
+		             owningAssociation: association;
+		             yourself.
+	targetEnd := OPUMLProperty new
+		             name: 'targetEnd';
+		             type: classB;
+		             owningAssociation: association;
+		             yourself.
+	rootPackage packagedElements
+		add: classA;
+		add: classB;
+		add: association.
+	testProject addModel: rootPackage.
+	diagram := OPOpenPonkDiagram forModelElement: rootPackage.
+	testProject addDiagram: diagram.
+	projectController := OPProjectController forProject: testProject.
+	associationViewModel := projectController viewModelRegistry viewModelFor: association.
+	associationViewModel writeNavigability: true to: sourceEnd.
+
+	diagramController := OPUmlPackageDiagramController new.
+	diagramController projectController: projectController.
+	diagramController model: rootPackage.
+	diagramController diagramElement: diagram.
+	diagramController canvasPresenter: OPHeadlessCanvasPresenter new.
+	projectController controllers add: diagramController.
+	diagramController showAllElements.
+
+	undoManager := projectController undoManager.
+	diagramController removeModelElement: association.
+	undoManager undo.
+
+	self assert: (association memberEnds collect: #name as: Array) equals: #( 'sourceEnd' 'targetEnd' ).
+	self assert: associationViewModel modelSource identicalTo: classA.
+	self assert: associationViewModel modelTarget identicalTo: classB.
+	self assert: sourceEnd owningClass identicalTo: classB.
+	self assert: targetEnd owningAssociation identicalTo: association.
+	associationShape := diagram ownedElements detect: [ :each | each modelElement == association ].
+	self
+		assert: associationShape tailMarker isNotNil
+		description: 'Source-navigable arrow must remain on tail (source) end after undo'.
+	self assert: associationShape headMarker isNil description: 'Non-navigable target end must have no head marker after undo'.
+
+	undoManager redo.
+	self denyCollection: rootPackage packagedElements includesAny: { association }.
+	undoManager undo.
+	self assert: (association memberEnds collect: #name as: Array) equals: #( 'sourceEnd' 'targetEnd' ).
+	self assert: associationViewModel modelSource identicalTo: classA.
+	self assert: associationViewModel modelTarget identicalTo: classB
+]
+
+{ #category : 'tests' }
 OPUmlAssociationViewModelTest >> testValidateAndValidateMemberEndCount [
 
 	| invalidAssociation invalidViewModel warnings |
@@ -455,6 +584,30 @@ OPUmlAssociationViewModelTest >> testWriteMultiplicityReplacesWrongLiteralTypesF
 	self assert: reloadedProperty lowerValue value equals: 0.
 	self assert: reloadedProperty upperValue class identicalTo: OPUMLLiteralUnlimitedNatural.
 	self assert: reloadedProperty upperValue value equals: '*'
+]
+
+{ #category : 'tests' }
+OPUmlAssociationViewModelTest >> testWriteMultiplicityTrimsWhitespaceAndRejectsInvalidInput [
+
+	| property |
+	property := OPUMLProperty new.
+	viewModel writeMultiplicityFrom: ' 1..* ' to: property.
+	self assert: property lowerValue value equals: 1.
+	self assert: property lowerValue value class identicalTo: SmallInteger.
+	self assert: property upperValue value equals: '*'.
+
+	viewModel writeMultiplicityFrom: ' 2 .. 5 ' to: property.
+	self assert: property lowerValue value equals: 2.
+	self assert: property upperValue value equals: 5.
+	self assert: property upperValue value class identicalTo: SmallInteger.
+
+	{ nil. ''. '   '. 'abc'. '0..'. '..1'. '*..*'. '2..1'. '-1..2'. '1.5'. '1..2..3' } do: [ :eachInvalid |
+			self
+				should: [ viewModel writeMultiplicityFrom: eachInvalid to: property ]
+				raise: MAValidationError
+				description: 'Invalid multiplicity string must raise MAValidationError'.
+			self assert: property lowerValue value equals: 2.
+			self assert: property upperValue value equals: 5 ]
 ]
 
 { #category : 'tests' }

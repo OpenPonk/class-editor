@@ -58,6 +58,34 @@ OPUmlGeneralizationViewModelTest >> targetModelClass [
 ]
 
 { #category : 'tests' }
+OPUmlGeneralizationViewModelTest >> testAuxiliaryRemovalCommandsHandlesOrphanGeneralizationSetWithoutOwningPackage [
+
+	| generalClass specificClass orphanGeneralization orphanSet orphanViewModel commands |
+	generalClass := OPUMLClass new
+		                name: 'General';
+		                yourself.
+	specificClass := OPUMLClass new
+		                 name: 'Specific';
+		                 yourself.
+	orphanGeneralization := OPUMLGeneralization new
+		                        specific: specificClass;
+		                        general: generalClass;
+		                        yourself.
+	orphanSet := OPUMLGeneralizationSet new
+		             name: 'Orphan';
+		             yourself.
+	orphanSet generalizations add: orphanGeneralization.
+	orphanViewModel := registry viewModelFor: orphanGeneralization.
+
+	commands := orphanViewModel auxiliaryRemovalCommandsIn: nil.
+	self assert: commands size equals: 1.
+	commands first execute.
+	self assertEmpty: orphanSet generalizations.
+	commands first undo.
+	self assertCollection: orphanSet generalizations hasSameElements: { orphanGeneralization }
+]
+
+{ #category : 'tests' }
 OPUmlGeneralizationViewModelTest >> testBasicRemoveModelFallsBackToParentPackageAndHandlesAbsentLinks [
 
 	| generalClass specificClass isolatedGeneralization isolatedSet parentPackageViewModel detachedViewModel |
@@ -253,6 +281,177 @@ OPUmlGeneralizationViewModelTest >> testRegisterModelInRestoresGeneralizationInS
 
 	generalizationViewModel registerModelIn: specificClassifier.
 	self assertCollection: specificClassifier generalizations hasSameElements: { generalization }
+]
+
+{ #category : 'tests' }
+OPUmlGeneralizationViewModelTest >> testUndoDeletionOfGeneralizationRestoresGeneralizationSetMembershipAndEmptiedSet [
+
+	| testProject rootPackage subPackage unrelatedPackage parentClass childOne childTwo firstGeneralization secondGeneralization sharedSet soloSet diagram projectController diagramController undoManager removedCommand generalizationShape generalizationLabel |
+	testProject := OPProject named: 'GenSetUndoTest'.
+	rootPackage := OPUMLPackage new
+		               name: 'Root';
+		               yourself.
+	subPackage := OPUMLPackage new
+		              name: 'Sub';
+		              yourself.
+	unrelatedPackage := OPUMLPackage new
+		                    name: 'Unrelated';
+		                    yourself.
+	parentClass := OPUMLClass new
+		               name: 'Parent';
+		               yourself.
+	childOne := OPUMLClass new
+		            name: 'ChildOne';
+		            yourself.
+	childTwo := OPUMLClass new
+		            name: 'ChildTwo';
+		            yourself.
+	firstGeneralization := OPUMLGeneralization new
+		                       specific: childOne;
+		                       general: parentClass;
+		                       yourself.
+	secondGeneralization := OPUMLGeneralization new
+		                        specific: childTwo;
+		                        general: parentClass;
+		                        yourself.
+	sharedSet := OPUMLGeneralizationSet new
+		             name: 'Shared';
+		             isCovering: true;
+		             isDisjoint: true;
+		             yourself.
+	sharedSet generalizations
+		add: firstGeneralization;
+		add: secondGeneralization.
+	soloSet := OPUMLGeneralizationSet new
+		           name: 'Solo';
+		           isCovering: false;
+		           isDisjoint: true;
+		           yourself.
+	soloSet generalizations add: firstGeneralization.
+	subPackage packagedElements add: soloSet.
+	rootPackage packagedElements
+		add: parentClass;
+		add: childOne;
+		add: childTwo;
+		add: sharedSet;
+		add: subPackage.
+	testProject addModel: rootPackage.
+	testProject addModel: unrelatedPackage.
+	diagram := OPOpenPonkDiagram forModelElement: rootPackage.
+	testProject addDiagram: diagram.
+	projectController := OPProjectController forProject: testProject.
+	diagramController := OPUmlPackageDiagramController new.
+	diagramController projectController: projectController.
+	diagramController model: rootPackage.
+	diagramController diagramElement: diagram.
+	diagramController canvasPresenter: OPHeadlessCanvasPresenter new.
+	projectController controllers add: diagramController.
+	diagramController showAllElements.
+	undoManager := projectController undoManager.
+
+	diagramController removeModelElement: firstGeneralization.
+	self assertCollection: sharedSet generalizations hasSameElements: { secondGeneralization }.
+	self assertCollection: rootPackage packagedElements includesAll: { sharedSet }.
+	self assertEmpty: soloSet generalizations.
+	self denyCollection: subPackage packagedElements includesAny: { soloSet }.
+
+	removedCommand := undoManager undoStack last.
+	self
+		assert: (removedCommand affectsRootModel: rootPackage)
+		description: 'Removal command must affect owning root model even after generalization unregistration'.
+	self
+		deny: (removedCommand affectsRootModel: unrelatedPackage)
+		description: 'Removal command must not affect unrelated root model'.
+
+	undoManager undo.
+	self assertCollection: sharedSet generalizations hasSameElements: {
+			firstGeneralization.
+			secondGeneralization }.
+	self assertCollection: soloSet generalizations hasSameElements: { firstGeneralization }.
+	self assertCollection: subPackage packagedElements includesAll: { soloSet }.
+	self assertCollection: firstGeneralization generalizationSets hasSameElements: {
+			sharedSet.
+			soloSet }.
+	generalizationShape := diagram ownedElements detect: [ :each | each modelElement == firstGeneralization ].
+	generalizationLabel := generalizationShape ownedElements detect: [ :each | each isKindOf: OPUmlGeneralizationLabel ].
+	self
+		assert: (generalizationLabel text includesSubstring: 'Shared')
+		description: 'Restored generalization label must include Shared set'.
+	self
+		assert: (generalizationLabel text includesSubstring: 'Solo')
+		description: 'Restored generalization label must include Solo set'.
+
+	undoManager redo.
+	self assertCollection: sharedSet generalizations hasSameElements: { secondGeneralization }.
+	self assertEmpty: soloSet generalizations.
+	self denyCollection: subPackage packagedElements includesAny: { soloSet }.
+
+	undoManager undo.
+	self assertCollection: sharedSet generalizations hasSameElements: {
+			firstGeneralization.
+			secondGeneralization }.
+	self assertCollection: soloSet generalizations hasSameElements: { firstGeneralization }.
+	self assertCollection: subPackage packagedElements includesAll: { soloSet }
+]
+
+{ #category : 'tests' }
+OPUmlGeneralizationViewModelTest >> testUndoDeletionOfParentClassifierRestoresEmptiedGeneralizationSet [
+
+	| testProject rootPackage parentClass childOne childTwo firstGeneralization secondGeneralization partitionSet projectController undoManager |
+	testProject := OPProject named: 'ParentClassifierGenSetUndoTest'.
+	rootPackage := OPUMLPackage new
+		               name: 'Root';
+		               yourself.
+	parentClass := OPUMLClass new
+		               name: 'Parent';
+		               yourself.
+	childOne := OPUMLClass new
+		            name: 'ChildOne';
+		            yourself.
+	childTwo := OPUMLClass new
+		            name: 'ChildTwo';
+		            yourself.
+	firstGeneralization := OPUMLGeneralization new
+		                       specific: childOne;
+		                       general: parentClass;
+		                       yourself.
+	secondGeneralization := OPUMLGeneralization new
+		                        specific: childTwo;
+		                        general: parentClass;
+		                        yourself.
+	partitionSet := OPUMLGeneralizationSet new
+		                name: 'Partition';
+		                isCovering: true;
+		                isDisjoint: true;
+		                yourself.
+	partitionSet generalizations
+		add: firstGeneralization;
+		add: secondGeneralization.
+	rootPackage packagedElements
+		add: parentClass;
+		add: childOne;
+		add: childTwo;
+		add: partitionSet.
+	testProject addModel: rootPackage.
+	projectController := OPProjectController forProject: testProject.
+	undoManager := projectController undoManager.
+
+	undoManager inTransaction: [
+		undoManager execute: (OPRemoveModelElementCommand model: parentClass projectController: projectController) ].
+	self assertEmpty: partitionSet generalizations.
+	self denyCollection: rootPackage packagedElements includesAny: { partitionSet }.
+
+	undoManager undo.
+	self assertCollection: rootPackage packagedElements includesAll: { partitionSet }.
+	self assertCollection: partitionSet generalizations hasSameElements: {
+			firstGeneralization.
+			secondGeneralization }.
+	self assert: partitionSet isCovering description: 'Restored generalization set must preserve isCovering'.
+	self assert: partitionSet isDisjoint description: 'Restored generalization set must preserve isDisjoint'.
+
+	undoManager redo.
+	self assertEmpty: partitionSet generalizations.
+	self denyCollection: rootPackage packagedElements includesAny: { partitionSet }
 ]
 
 { #category : 'constants' }

@@ -43,6 +43,34 @@ OPUmlClassPropertyViewModelTest >> setUpParentModel [
 ]
 
 { #category : 'tests' }
+OPUmlClassPropertyViewModelTest >> testAvailableAndEstablishedTypeNamesIgnoreUnnamedRootClassifiers [
+
+	| unnamedClass unnamedInterface unnamedEnumeration namedClass established available filtered |
+	unnamedClass := OPUMLClass new.
+	unnamedInterface := OPUMLInterface new.
+	unnamedEnumeration := OPUMLEnumeration new.
+	namedClass := OPUMLClass new
+		              name: 'NamedClassifier';
+		              yourself.
+	rootModel packagedElements
+		add: unnamedClass;
+		add: unnamedInterface;
+		add: unnamedEnumeration;
+		add: namedClass.
+
+	established := viewModel establishedTypeNames.
+	self assertCollection: established includesAll: #( 'NamedClassifier' 'String' ).
+	self denyCollection: established includesAny: { nil }.
+
+	available := viewModel availableTypeNames.
+	self assertCollection: available includesAll: #( 'NamedClassifier' 'String' ).
+	self denyCollection: available includesAny: { nil }.
+
+	filtered := viewModel typeCompletion filteredValuesWith: 'Named'.
+	self assertCollection: filtered includesAll: #( 'NamedClassifier' )
+]
+
+{ #category : 'tests' }
 OPUmlClassPropertyViewModelTest >> testDescriptionDefaultValueClearAndNilWrite [
 
 	| defaultValueDescription accessor |

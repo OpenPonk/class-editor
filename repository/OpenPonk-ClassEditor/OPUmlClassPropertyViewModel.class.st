@@ -5,7 +5,8 @@ Class {
 	#name : 'OPUmlClassPropertyViewModel',
 	#superclass : 'OPUmlClassItemViewModel',
 	#instVars : [
-		'savedAssociation'
+		'savedAssociation',
+		'savedMemberEndIndex'
 	],
 	#category : 'OpenPonk-ClassEditor-ViewModels',
 	#package : 'OpenPonk-ClassEditor',
@@ -28,7 +29,9 @@ OPUmlClassPropertyViewModel >> availableTypeNames [
 
 { #category : 'removing' }
 OPUmlClassPropertyViewModel >> basicRemoveModel [
+
 	savedAssociation := self model association.
+	savedMemberEndIndex := savedAssociation ifNotNil: [ :association | association memberEnds asArray indexOf: self model ].
 	self model owningAssociation: nil.
 	self model association: nil.
 	super basicRemoveModel
@@ -145,7 +148,8 @@ OPUmlClassPropertyViewModel >> establishedTypeNames [
 			((rootModel isKindOf: OPUMLMetaElement) and: [ rootModel oclIsKindOf: #Package ]) ifTrue: [
 					names addAll: (rootModel ownedTypes
 							 select: [ :each |
-							 (each oclIsKindOf: #Class) or: [ (each oclIsKindOf: #Enumeration) or: [ each oclIsKindOf: #Interface ] ] ]
+									 each name isNotNil and: [
+										 (each oclIsKindOf: #Class) or: [ (each oclIsKindOf: #Enumeration) or: [ each oclIsKindOf: #Interface ] ] ] ]
 							 thenCollect: #name) ] ].
 	^ names
 ]
@@ -182,12 +186,26 @@ OPUmlClassPropertyViewModel >> registerModelIn: aParentModel [
 			(#( StructuredClassifier DataType Interface Artifact Signal ) anySatisfy: [ :metaClass | aParentModel oclIsKindOf: metaClass ])
 				ifTrue: [
 						aParentModel ownedAttributes add: self model.
-						savedAssociation ifNotNil: [ :association | self model association: association ].
+						savedAssociation ifNotNil: [ :association |
+								self model association: association.
+								self restoreMemberEndPositionIn: association ].
 						^ self ].
 			(aParentModel oclIsKindOf: #Association) ifTrue: [
 					self model owningAssociation: aParentModel.
 					^ self ] ].
 	AssertionFailure signal: 'Unsupported parent model: ' , aParentModel printString
+]
+
+{ #category : 'private' }
+OPUmlClassPropertyViewModel >> restoreMemberEndPositionIn: anAssociation [
+
+	| reordered targetIndex |
+	reordered := anAssociation memberEnds asOrderedCollection.
+	targetIndex := savedMemberEndIndex min: reordered size.
+	(reordered indexOf: self model) = targetIndex ifTrue: [ ^ self ].
+	reordered remove: self model.
+	reordered add: self model beforeIndex: targetIndex.
+	anAssociation memberEnds: reordered
 ]
 
 { #category : 'forms' }

@@ -26,12 +26,20 @@ OPUmlUpdateGeneralizationSetsCommand >> affectedGeneralizations: aCollection [
 OPUmlUpdateGeneralizationSetsCommand >> affectsRootModel: aRootModel [
 	"Answer whether this generalization sets update modifies aRootModel."
 
-	| targetGeneralizations |
+	| targetGeneralizations liveGeneralizations |
 	viewModelRegistry ifNil: [ ^ self affectsModel ].
 	targetGeneralizations := self allAffectedGeneralizations.
 	targetGeneralizations ifEmpty: [ ^ self affectsModel ].
-	^ targetGeneralizations anySatisfy: [ :eachGeneralization |
-		  (viewModelRegistry viewModelFor: eachGeneralization) modelRootViewModel model == aRootModel ]
+	liveGeneralizations := targetGeneralizations select: [ :eachGeneralization | eachGeneralization specific isNotNil ].
+	liveGeneralizations ifNotEmpty: [
+			^ liveGeneralizations anySatisfy: [ :eachGeneralization |
+				  (viewModelRegistry viewModelFor: eachGeneralization) modelRootViewModel model == aRootModel ] ].
+	^ (setsToRemove anySatisfy: [ :eachChange |
+		   (viewModelRegistry viewModelFor: (eachChange at: #package)) modelRootViewModel model == aRootModel ]) or: [
+			  membershipChanges anySatisfy: [ :eachChange |
+					  | ownerPackage |
+					  ownerPackage := (eachChange at: #set) owner.
+					  ownerPackage isNotNil and: [ (viewModelRegistry viewModelFor: ownerPackage) modelRootViewModel model == aRootModel ] ] ]
 ]
 
 { #category : 'accessing' }

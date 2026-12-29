@@ -42,9 +42,12 @@ OPUmlPropertyMagritteDescriptions class >> descriptionDefaultValueForReader: aRe
 OPUmlPropertyMagritteDescriptions class >> descriptionMultiplicityForReader: aReaderBlock [
 
 	^ MASingleOptionDescription new
+		  beRequired;
 		  beExtensible;
 		  options: #( '0..1' '1..1' '0..*' '1..*' );
 		  reference: MAStringDescription new;
+		  addCondition: [ :value | OPUmlElementViewModel isValidMultiplicityString: value ]
+		  labelled: 'Invalid multiplicity (use e.g. *, 1, 0..1, 1..*, 2..5)';
 		  accessor: (MAPluggableAccessor
 				   read: [ :targetViewModel |
 						   | property |

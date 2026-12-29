@@ -20,6 +20,28 @@ OPUmlGeneralizationViewModel >> attachModelFrom: sourceViewModel to: targetViewM
 	self model general: targetViewModel model
 ]
 
+{ #category : 'accessing' }
+OPUmlGeneralizationViewModel >> auxiliaryRemovalCommandsIn: aProjectController [
+
+	| generalizationSets targetPackageModel updateCommand |
+	generalizationSets := self model generalizationSets.
+	generalizationSets ifEmpty: [ ^ super auxiliaryRemovalCommandsIn: aProjectController ].
+	targetPackageModel := self parentPackageViewModel ifNotNil: [ :parentPackageViewModel | parentPackageViewModel model ].
+	updateCommand := OPUmlUpdateGeneralizationSetsCommand new.
+	updateCommand viewModelRegistry: self registry.
+	generalizationSets copy do: [ :eachSet |
+			(eachSet generalizations anySatisfy: [ :each | each ~~ self model ])
+				ifTrue: [ updateCommand recordMembershipChangeOn: eachSet added: #(  ) removed: { self model } ]
+				ifFalse: [
+						| owningPackageModel |
+						owningPackageModel := (self findOwningPackageFor: eachSet) ifNil: [ targetPackageModel ].
+						owningPackageModel
+							ifNotNil: [ :packageModel |
+								updateCommand recordRemoveSet: eachSet fromPackage: packageModel generalizations: eachSet generalizations asArray ]
+							ifNil: [ updateCommand recordMembershipChangeOn: eachSet added: #(  ) removed: { self model } ] ] ].
+	^ (super auxiliaryRemovalCommandsIn: aProjectController) copyWith: updateCommand
+]
+
 { #category : 'private' }
 OPUmlGeneralizationViewModel >> basicRemoveModel [
 
