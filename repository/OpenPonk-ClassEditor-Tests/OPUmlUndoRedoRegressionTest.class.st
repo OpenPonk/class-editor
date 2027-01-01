@@ -88,6 +88,97 @@ OPUmlUndoRedoRegressionTest >> testAssociationMemberEndsCountOnUndoRedoUndo [
 ]
 
 { #category : 'tests' }
+OPUmlUndoRedoRegressionTest >> testBoundaryAndNoteCreationUndoRedoAndDiagramReopenRespectCreationPriority [
+
+	| noteController boundaryController noteElement boundaryElement classElement associationElement classShape associationShape trackedElements renderedOrder reopenedCanvas reopenedController |
+	classElement := model packagedElements detect: [ :eachModelElement | eachModelElement isKindOf: OPUMLClass ].
+	associationElement := model packagedElements detect: [ :eachModelElement | eachModelElement isKindOf: OPUMLAssociation ].
+
+	noteController := OPNoteController new.
+	boundaryController := OPBoundaryController new.
+	diagramController addAsTargetFor: noteController.
+	diagramController addAsTargetFor: boundaryController.
+	noteElement := noteController model.
+	boundaryElement := boundaryController model.
+
+	self assert: (registry viewModelFor: boundaryElement) creationPriority equals: 5.
+	self assert: (registry viewModelFor: noteElement) creationPriority equals: 10.
+	self assert: (registry viewModelFor: classElement) creationPriority equals: 10.
+	self assert: (registry viewModelFor: associationElement) creationPriority equals: 20.
+
+	undoManager undo.
+	self deny: (diagramController hasControllerForModel: boundaryElement) description: 'Boundary controller must be removed on undo'.
+	self
+		assert: (diagramController hasControllerForModel: noteElement)
+		description: 'Note controller must remain after undoing boundary creation'.
+
+	undoManager undo.
+	self deny: (diagramController hasControllerForModel: noteElement) description: 'Note controller must be removed on second undo'.
+
+	undoManager redo.
+	self assert: (diagramController hasControllerForModel: noteElement) description: 'Note controller must be restored on redo'.
+
+	undoManager redo.
+	self
+		assert: (diagramController hasControllerForModel: boundaryElement)
+		description: 'Boundary controller must be restored on second redo'.
+
+	classShape := (diagramController controllerForModel: classElement) diagramElement.
+	associationShape := (diagramController controllerForModel: associationElement) diagramElement.
+	self
+		assert: (diagram ownedElements indexOf: associationShape) < (diagram ownedElements indexOf: boundaryElement)
+		description: 'Boundary created last must sit after association in diagram ownedElements before reopen'.
+	self
+		assert: (diagram ownedElements indexOf: noteElement) < (diagram ownedElements indexOf: boundaryElement)
+		description: 'Boundary created after note must sit after note in diagram ownedElements before reopen'.
+
+	projectController removeDiagramController: diagramController.
+	diagramController removeAllControllers.
+	diagramController removeRender.
+
+	reopenedCanvas := RSCanvas new.
+	reopenedController := (OPPluginRegistry default pluginFor: model) diagramControllerClass new.
+	projectController addDiagramController: reopenedController.
+	diagramController := reopenedController.
+	canvas := reopenedCanvas.
+	reopenedController
+		canvasPresenter: (OPCanvasPresenter new
+				 canvas: reopenedCanvas;
+				 yourself);
+		diagramElement: diagram;
+		model: model.
+
+	trackedElements := diagram ownedElements copy.
+	renderedOrder := OrderedCollection new.
+	trackedElements do: [ :eachElement |
+			eachElement announcer
+				when: OPDiagramElementRenderedAnnouncement
+				do: [ :announcement | renderedOrder add: announcement diagramElement ]
+				for: self ].
+
+	[ reopenedController diagramFocused ] ensure: [ trackedElements do: [ :eachElement | eachElement announcer unsubscribe: self ] ].
+
+	self
+		assert: (reopenedController hasControllerForModel: boundaryElement)
+		description: 'Boundary element must have a controller after diagram reopen'.
+	self
+		assert: (reopenedController hasControllerForModel: noteElement)
+		description: 'Note element must have a controller after diagram reopen'.
+	self
+		assert: (renderedOrder indexOf: boundaryElement) < (renderedOrder indexOf: noteElement)
+		description: 'Boundary (priority 5) must render before Note (priority 10) on diagram reopen'.
+	self
+		assert: (renderedOrder indexOf: boundaryElement) < (renderedOrder indexOf: classShape)
+		description: 'Boundary (priority 5) must render before UML Class (priority 10) on diagram reopen'.
+	self
+		assert: (renderedOrder indexOf: classShape) < (renderedOrder indexOf: associationShape)
+		description: 'UML Class (priority 10) must render before UML Association (priority 20) on diagram reopen'.
+	self
+		assert: (renderedOrder indexOf: noteElement) < (renderedOrder indexOf: associationShape)
+		description: 'Note (priority 10) must render before UML Association (priority 20) on diagram reopen'
+]
+
+{ #category : 'tests' }
 OPUmlUndoRedoRegressionTest >> testEdgeLabelDragCreatesUndoCommandWithoutSelectionDraggable [
 
 	| associationModel associationController labelElement labelShape |
@@ -240,30 +331,6 @@ OPUmlUndoRedoRegressionTest >> testShowAssociationTransitivelyShowsDependenciesI
 	self
 		assert: (diagramController controllerForModel: association) isRendered
 		description: 'Association controller must be rendered on Redo'
-]
-
-{ #category : 'tests' }
-OPUmlUndoRedoRegressionTest >> testShowElementsWithBoundaryAndNoteRespectsCreationPriority [
-
-	| boundaryElement noteElement classElement explorer |
-	boundaryElement := OPBoundary new.
-	noteElement := OPNote new.
-	classElement := model packagedElements detect: [ :eachModelElement | eachModelElement isKindOf: OPUMLClass ].
-	explorer := OPDiagramExplorer on: diagramController.
-
-	explorer showElements: {
-			boundaryElement.
-			noteElement }.
-
-	self
-		assert: (diagramController hasControllerForModel: boundaryElement)
-		description: 'Boundary element must have a controller after showElements:'.
-	self
-		assert: (diagramController hasControllerForModel: noteElement)
-		description: 'Note element must have a controller after showElements:'.
-	self assert: (registry viewModelFor: boundaryElement) creationPriority equals: 5.
-	self assert: (registry viewModelFor: noteElement) creationPriority equals: 10.
-	self assert: (registry viewModelFor: classElement) creationPriority equals: 10
 ]
 
 { #category : 'tests' }
